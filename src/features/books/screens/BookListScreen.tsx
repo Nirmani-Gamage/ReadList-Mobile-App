@@ -1,48 +1,35 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View, useWindowDimensions, type ListRenderItem } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ScreenState';
+import { useListColumns } from '../../../hooks/useListColumns';
 import type { HomeScreenProps } from '../../../navigation/types';
 import { useAppTheme } from '../../../theme/useAppTheme';
+import { FavouriteBookCard } from '../../favourites/components/FavouriteBookCard';
 import { useGetBooksBySubjectQuery } from '../booksApi';
-import { BookCard } from '../components/BookCard';
 import { SubjectChips, type SubjectSlug } from '../components/SubjectChips';
-import type { BookSummary } from '../types';
-
-const WIDE_BREAKPOINT = 600;
+import type { BookId, BookSummary } from '../types';
 
 export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
   const theme = useAppTheme();
-  const { width } = useWindowDimensions();
+  const { numColumns, contentContainerStyle, columnWrapperStyle, itemStyle } = useListColumns();
   const [subject, setSubject] = useState<SubjectSlug>('fiction');
 
   // currentData is only set for the *current* subject, so a new chip never shows the old list.
   const { currentData, isFetching, isLoading, isError, refetch } = useGetBooksBySubjectQuery(subject);
 
-  const numColumns = width >= WIDE_BREAKPOINT ? 2 : 1;
-  const gap = theme.spacing.md;
-  // Caps each card at half the row so an odd last card doesn't stretch across both columns.
-  const columnMaxWidth = (width - gap * 2 - gap * (numColumns - 1)) / numColumns;
-
   const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        screen: { flex: 1, backgroundColor: theme.colors.background },
-        listContent: { flexGrow: 1, gap, padding: gap },
-        columnWrapper: { gap },
-      }),
-    [theme, gap],
+    () => StyleSheet.create({ screen: { flex: 1, backgroundColor: theme.colors.background } }),
+    [theme],
   );
 
+  const openBook = useCallback((id: BookId) => navigation.navigate('BookDetails', { id }), [navigation]);
+
+  // Stable: favourite state is read inside each FavouriteBookCard, so toggling a heart
+  // neither recreates renderItem nor re-renders the other cards.
   const renderItem = useCallback<ListRenderItem<BookSummary>>(
-    ({ item }) => (
-      <BookCard
-        book={item}
-        onPress={() => navigation.navigate('BookDetails', { id: item.id })}
-        style={numColumns > 1 ? { maxWidth: columnMaxWidth } : undefined}
-      />
-    ),
-    [navigation, numColumns, columnMaxWidth],
+    ({ item }) => <FavouriteBookCard book={item} onOpen={openBook} style={itemStyle} />,
+    [openBook, itemStyle],
   );
 
   const onRetry = useCallback(() => {
@@ -62,8 +49,8 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
         numColumns={numColumns}
         keyExtractor={(book) => book.id}
         renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
+        contentContainerStyle={contentContainerStyle}
+        columnWrapperStyle={columnWrapperStyle}
         ListEmptyComponent={<EmptyState icon="search" message="No books found for this subject." />}
         refreshControl={
           <RefreshControl

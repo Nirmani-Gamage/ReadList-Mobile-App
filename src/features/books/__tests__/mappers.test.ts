@@ -1,4 +1,12 @@
-import { authorKeyToId, cleanDescription, mapSubjectWork, mapWork, workKeyToId } from '../mappers';
+import {
+  authorKeyToId,
+  cleanDescription,
+  detailsToSummary,
+  mapSubjectWork,
+  mapWork,
+  parseFirstYear,
+  workKeyToId,
+} from '../mappers';
 import type { RawSubjectWork, RawWork } from '../openLibraryTypes';
 import { coverUrl, isValidBookId } from '../types';
 
@@ -178,5 +186,36 @@ describe('isValidBookId', () => {
 
   it.each(['', 'abc', 'OL45804A', '../etc', 'OL45804W/../x', ' OL45804W', 'ol45804w'])('rejects %p', (id) => {
     expect(isValidBookId(id)).toBe(false);
+  });
+});
+
+describe('parseFirstYear', () => {
+  it.each([
+    ['1853', 1853],
+    ['June 1, 1970', 1970],
+    ['c1999', 1999],
+    ['1954-1955', 1954],
+  ])('parses %p as %p', (input, expected) => {
+    expect(parseFirstYear(input)).toBe(expected);
+  });
+
+  it.each([undefined, '', 'unknown', '12345', '99'])('returns undefined for %p', (input) => {
+    expect(parseFirstYear(input)).toBeUndefined();
+  });
+});
+
+describe('detailsToSummary', () => {
+  it('builds the favourite summary from details and the author name', () => {
+    const summary = detailsToSummary(
+      { id: 'OL66554W', title: 'Pride and Prejudice', subjects: ['Romance'], coverId: 14348537, firstPublishDate: '1853' },
+      'Jane Austen',
+    );
+    expect(summary).toEqual({
+      id: 'OL66554W',
+      title: 'Pride and Prejudice',
+      author: 'Jane Austen',
+      coverId: 14348537,
+      firstPublishYear: 1853,
+    });
   });
 });

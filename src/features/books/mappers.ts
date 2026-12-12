@@ -51,6 +51,23 @@ function normaliseDescription(description: RawWork['description']): string | und
   return cleanDescription(text) || undefined;
 }
 
+/** First standalone 4-digit year in a free-form date ("1853", "June 1, 1970", "c1999"), if any. */
+export function parseFirstYear(date?: string): number | undefined {
+  const match = date?.match(/(?:^|\D)(\d{4})(?!\d)/);
+  return match ? Number(match[1]) : undefined;
+}
+
+/** The list-sized summary saved as a favourite from the details screen. */
+export function detailsToSummary(details: BookDetails, author: string): BookSummary {
+  return {
+    id: details.id,
+    title: details.title,
+    author,
+    coverId: details.coverId,
+    firstPublishYear: parseFirstYear(details.firstPublishDate),
+  };
+}
+
 export function mapWork(raw: RawWork): BookDetails {
   const authorKey = raw.authors?.[0]?.author?.key;
   return {

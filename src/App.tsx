@@ -1,14 +1,16 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
 import { restoreSession } from './features/auth/authSlice';
+import { hydrateFavourites } from './features/favourites/favouritesSlice';
+import { loadFavourites } from './features/favourites/favouritesStorage';
 import { useNavigationTheme } from './navigation/navigationTheme';
 import { RootNavigator } from './navigation/RootNavigator';
-import { useAppDispatch, useAppSelector } from './store/hooks';
+import { useAppDispatch } from './store/hooks';
 import { store } from './store/store';
 import { useAppTheme } from './theme/useAppTheme';
 
@@ -16,15 +18,28 @@ function AppContent() {
   const theme = useAppTheme();
   const navigationTheme = useNavigationTheme();
   const dispatch = useAppDispatch();
-  const restoring = useAppSelector((state) => state.auth.restoring);
+  const [bootstrapped, setBootstrapped] = useState(false);
 
+  // Restore the session and load favourites in parallel. The spinner stays up
+  // until both finish, so the Favourites tab never flashes empty on launch.
   useEffect(() => {
-    dispatch(restoreSession());
+    let active = true;
+    Promise.all([
+      dispatch(restoreSession()),
+      loadFavourites().then((favourites) => dispatch(hydrateFavourites(favourites))),
+    ]).finally(() => {
+      if (active) {
+        setBootstrapped(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [dispatch]);
 
   return (
     <>
-      {restoring ? (
+      {!bootstrapped ? (
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background }}
         >

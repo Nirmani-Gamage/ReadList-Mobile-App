@@ -1,7 +1,7 @@
-import { Feather } from '@expo/vector-icons';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { FavouriteButton } from '../../../components/FavouriteButton';
 import type { AppTheme } from '../../../theme/tokens';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import type { BookSummary } from '../types';
@@ -34,13 +34,7 @@ function makeStyles(theme: AppTheme) {
     title: { ...theme.typography.heading, color: theme.colors.text },
     author: { ...theme.typography.body, color: theme.colors.textMuted },
     year: { ...theme.typography.caption, color: theme.colors.textMuted },
-    favouriteButton: {
-      width: theme.touchTarget,
-      height: theme.touchTarget,
-      alignItems: 'center',
-      justifyContent: 'center',
-      alignSelf: 'flex-start',
-    },
+    favourite: { alignSelf: 'flex-start' },
   });
 }
 
@@ -70,20 +64,15 @@ function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavouri
       </View>
 
       {onToggleFavourite ? (
-        <Pressable
-          onPress={onToggleFavourite}
-          accessibilityRole="button"
-          accessibilityLabel={isFavourite ? `Remove ${book.title} from favourites` : `Add ${book.title} to favourites`}
-          accessibilityState={{ selected: isFavourite }}
-          style={styles.favouriteButton}
-          testID={`favourite-toggle-${book.id}`}
-        >
-          <Feather
-            name="heart"
-            size={theme.typography.title.fontSize}
-            color={isFavourite ? theme.colors.favourite : theme.colors.textMuted}
+        // The nested Pressable takes the touch, so the card's onPress does not fire.
+        <View style={styles.favourite}>
+          <FavouriteButton
+            isFavourite={isFavourite}
+            onPress={onToggleFavourite}
+            title={book.title}
+            testID={`favourite-toggle-${book.id}`}
           />
-        </Pressable>
+        </View>
       ) : null}
     </Pressable>
   );

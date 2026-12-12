@@ -74,6 +74,9 @@ export const restoreSession = createAsyncThunk<Session | null, void>(
   },
 );
 
+// Logout clears only the session. Favourites are deliberately kept: they are
+// stored per device (AsyncStorage), not per account, because DummyJSON has no
+// server-side favourites to sync with.
 export const logout = createAsyncThunk<void, void>('auth/logout', async (_, { dispatch }) => {
   try {
     await clearToken();

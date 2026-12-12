@@ -1,15 +1,18 @@
 import { skipToken } from '@reduxjs/toolkit/query';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ExpandableText } from '../../../components/ExpandableText';
+import { FavouriteButton } from '../../../components/FavouriteButton';
 import { ErrorState, LoadingState } from '../../../components/ScreenState';
 import type { FavouritesScreenProps, HomeScreenProps } from '../../../navigation/types';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
+import { selectIsFavourite, toggleFavourite } from '../../favourites/favouritesSlice';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
 import { BookCover } from '../components/BookCover';
 import { SubjectTags } from '../components/SubjectTags';
-import { UNKNOWN_AUTHOR } from '../mappers';
+import { detailsToSummary, UNKNOWN_AUTHOR } from '../mappers';
 import { isValidBookId } from '../types';
 
 /** Mounted in both the Home and Favourites stacks. */
@@ -37,6 +40,36 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
       navigation.setOptions({ title });
     }
   }, [navigation, title]);
+
+  const dispatch = useAppDispatch();
+  // data.id can differ from the route id when Open Library redirected a merged work.
+  const isFavourite = useAppSelector((state) => selectIsFavourite(state, data?.id ?? id));
+  // Wait for the author too, so the saved favourite has the real author name.
+  const canToggleFavourite = Boolean(data) && !author.isLoading;
+  const authorData = author.data;
+
+  const onToggleFavourite = useCallback(() => {
+    if (data) {
+      dispatch(toggleFavourite(detailsToSummary(data, authorData ?? UNKNOWN_AUTHOR)));
+    }
+  }, [dispatch, data, authorData]);
+
+  useEffect(() => {
+    if (!valid) {
+      return;
+    }
+    navigation.setOptions({
+      headerRight: () => (
+        <FavouriteButton
+          isFavourite={isFavourite}
+          onPress={onToggleFavourite}
+          title={title ?? 'this book'}
+          disabled={!canToggleFavourite}
+          testID="details-favourite-toggle"
+        />
+      ),
+    });
+  }, [navigation, valid, isFavourite, onToggleFavourite, title, canToggleFavourite]);
 
   const wide = width >= WIDE_BREAKPOINT;
   const coverWidth = wide ? Math.min(width * 0.32, theme.spacing.xl * 10) : Math.min(width * 0.55, theme.spacing.xl * 8);

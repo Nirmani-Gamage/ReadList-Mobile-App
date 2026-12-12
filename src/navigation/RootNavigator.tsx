@@ -8,7 +8,9 @@ import { BookDetailsScreen } from '../features/books/screens/BookDetailsScreen';
 import { BookListScreen } from '../features/books/screens/BookListScreen';
 import { FavouritesScreen } from '../features/favourites/screens/FavouritesScreen';
 import { ProfileScreen } from '../features/settings/screens/ProfileScreen';
+import { selectFavouriteCount } from '../features/favourites/favouritesSlice';
 import { useAppSelector } from '../store/hooks';
+import { useAppTheme } from '../theme/useAppTheme';
 import type {
   AuthStackParamList,
   FavouritesStackParamList,
@@ -71,13 +73,23 @@ function FavouritesNavigator() {
 }
 
 function MainNavigator() {
+  const theme = useAppTheme();
+  const favouriteCount = useAppSelector(selectFavouriteCount);
+
   return (
     <Tab.Navigator screenOptions={{ headerShown: false }}>
       <Tab.Screen name="HomeTab" component={HomeNavigator} options={{ title: 'Home', tabBarIcon: HomeTabIcon }} />
       <Tab.Screen
         name="FavouritesTab"
         component={FavouritesNavigator}
-        options={{ title: 'Favourites', tabBarIcon: FavouritesTabIcon }}
+        options={{
+          title: 'Favourites',
+          tabBarIcon: FavouritesTabIcon,
+          tabBarBadge: favouriteCount > 0 ? favouriteCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: theme.colors.favourite, color: theme.colors.onPrimary },
+          tabBarAccessibilityLabel:
+            favouriteCount > 0 ? `Favourites, ${favouriteCount} saved` : 'Favourites, none saved',
+        }}
       />
       <Tab.Screen
         name="ProfileTab"
