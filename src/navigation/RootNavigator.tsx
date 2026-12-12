@@ -104,8 +104,14 @@ export function RootNavigator() {
   const signedIn = useAppSelector((state) => Boolean(state.auth.token && state.auth.user));
 
   // Conditional screens: when auth state changes, React Navigation swaps stacks itself.
+  //
+  // UNSTABLE_routeNamesChangeBehavior="lastUnhandled": a deep link such as
+  // readlist://book/OL45804W opened while logged out targets "Main", which doesn't
+  // exist yet (only "Auth" is rendered), so React Navigation can't handle it. With
+  // this option it remembers that unhandled state and replays it once login adds
+  // "Main", so the user lands on the linked book instead of Home.
   return (
-    <RootStack.Navigator screenOptions={{ headerShown: false }}>
+    <RootStack.Navigator screenOptions={{ headerShown: false }} UNSTABLE_routeNamesChangeBehavior="lastUnhandled">
       {signedIn ? (
         <RootStack.Screen name="Main" component={MainNavigator} />
       ) : (

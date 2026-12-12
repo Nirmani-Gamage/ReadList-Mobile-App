@@ -1,6 +1,6 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
@@ -8,8 +8,10 @@ import { Provider } from 'react-redux';
 import { restoreSession } from './features/auth/authSlice';
 import { hydrateFavourites } from './features/favourites/favouritesSlice';
 import { loadFavourites } from './features/favourites/favouritesStorage';
+import { linking, readInitialUrl } from './navigation/linking';
 import { useNavigationTheme } from './navigation/navigationTheme';
 import { RootNavigator } from './navigation/RootNavigator';
+import type { RootStackParamList } from './navigation/types';
 import { useAppDispatch } from './store/hooks';
 import { store } from './store/store';
 import { useAppTheme } from './theme/useAppTheme';
@@ -18,18 +20,22 @@ function AppContent() {
   const theme = useAppTheme();
   const navigationTheme = useNavigationTheme();
   const dispatch = useAppDispatch();
-  const [bootstrapped, setBootstrapped] = useState(false);
+  const [boot, setBoot] = useState<{ done: boolean; initialUrl: string | null }>({ done: false, initialUrl: null });
 
-  // Restore the session and load favourites in parallel. The spinner stays up
-  // until both finish, so the Favourites tab never flashes empty on launch.
+  // Restore the session, load favourites and read the launch URL in parallel. The
+  // spinner stays up until all finish, so the Favourites tab never flashes empty.
   useEffect(() => {
     let active = true;
+    let initialUrl: string | null = null;
     Promise.all([
       dispatch(restoreSession()),
       loadFavourites().then((favourites) => dispatch(hydrateFavourites(favourites))),
+      readInitialUrl().then((url) => {
+        initialUrl = url;
+      }),
     ]).finally(() => {
       if (active) {
-        setBootstrapped(true);
+        setBoot({ done: true, initialUrl });
       }
     });
     return () => {
@@ -37,16 +43,24 @@ function AppContent() {
     };
   }, [dispatch]);
 
+  // The container mounts after the spinner, so hand it the launch URL we already
+  // read instead of letting it re-read with React Navigation's 150 ms timeout.
+  // Links that arrive later (app already running) still come through Linking events.
+  const linkingOptions = useMemo<LinkingOptions<RootStackParamList>>(
+    () => ({ ...linking, getInitialURL: () => boot.initialUrl }),
+    [boot.initialUrl],
+  );
+
   return (
     <>
-      {!bootstrapped ? (
+      {!boot.done ? (
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background }}
         >
           <ActivityIndicator color={theme.colors.primary} size="large" accessibilityLabel="Loading" />
         </View>
       ) : (
-        <NavigationContainer theme={navigationTheme}>
+        <NavigationContainer theme={navigationTheme} linking={linkingOptions}>
           <RootNavigator />
         </NavigationContainer>
       )}
