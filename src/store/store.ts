@@ -5,13 +5,14 @@ import { authApi } from '../features/auth/authApi';
 import authReducer from '../features/auth/authSlice';
 import { booksApi } from '../features/books/booksApi';
 import favouritesReducer from '../features/favourites/favouritesSlice';
+import themeReducer from '../features/settings/themeSlice';
 import { listenerMiddleware } from './listeners';
 
 export const store = configureStore({
-  // Later phases add theme here.
   reducer: {
     auth: authReducer,
     favourites: favouritesReducer,
+    theme: themeReducer,
     [authApi.reducerPath]: authApi.reducer,
     [booksApi.reducerPath]: booksApi.reducer,
   },

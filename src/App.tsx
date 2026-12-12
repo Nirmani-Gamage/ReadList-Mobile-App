@@ -8,6 +8,8 @@ import { Provider } from 'react-redux';
 import { restoreSession } from './features/auth/authSlice';
 import { hydrateFavourites } from './features/favourites/favouritesSlice';
 import { loadFavourites } from './features/favourites/favouritesStorage';
+import { hydrateTheme } from './features/settings/themeSlice';
+import { loadThemePreference } from './features/settings/themeStorage';
 import { linking, readInitialUrl } from './navigation/linking';
 import { useNavigationTheme } from './navigation/navigationTheme';
 import { RootNavigator } from './navigation/RootNavigator';
@@ -22,14 +24,17 @@ function AppContent() {
   const dispatch = useAppDispatch();
   const [boot, setBoot] = useState<{ done: boolean; initialUrl: string | null }>({ done: false, initialUrl: null });
 
-  // Restore the session, load favourites and read the launch URL in parallel. The
-  // spinner stays up until all finish, so the Favourites tab never flashes empty.
+  // Restore the session, load favourites and the theme, and read the launch URL in
+  // parallel. The spinner stays up until all finish, so the Favourites tab never
+  // flashes empty and a saved dark theme never flashes light. Until hydrateTheme
+  // runs, the preference is 'system', so the spinner itself follows the phone.
   useEffect(() => {
     let active = true;
     let initialUrl: string | null = null;
     Promise.all([
       dispatch(restoreSession()),
       loadFavourites().then((favourites) => dispatch(hydrateFavourites(favourites))),
+      loadThemePreference().then((preference) => dispatch(hydrateTheme(preference))),
       readInitialUrl().then((url) => {
         initialUrl = url;
       }),

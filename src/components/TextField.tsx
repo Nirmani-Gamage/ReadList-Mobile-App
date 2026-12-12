@@ -3,7 +3,10 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 
 import { useAppTheme } from '../theme/useAppTheme';
 
-type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
+type TextFieldProps = Omit<
+  TextInputProps,
+  'style' | 'placeholderTextColor' | 'selectionColor' | 'cursorColor' | 'keyboardAppearance'
+> & {
   label: string;
   error?: string;
 };
@@ -42,6 +45,9 @@ export function TextField({ label, error, testID, onFocus, onBlur, ...inputProps
         testID={testID}
         accessibilityLabel={label}
         placeholderTextColor={theme.colors.textMuted}
+        selectionColor={theme.colors.primary}
+        cursorColor={theme.colors.primary}
+        keyboardAppearance={theme.dark ? 'dark' : 'light'}
         style={[styles.input, focused && styles.inputFocused, error ? styles.inputError : null]}
         onFocus={(event) => {
           setFocused(true);

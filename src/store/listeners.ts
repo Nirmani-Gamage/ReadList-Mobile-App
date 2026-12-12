@@ -4,10 +4,11 @@ import { authApi } from '../features/auth/authApi';
 import { saveToken } from '../features/auth/secureToken';
 import { removeFavourite, toggleFavourite } from '../features/favourites/favouritesSlice';
 import { saveFavourites } from '../features/favourites/favouritesStorage';
+import { setThemePreference, toggleDarkMode } from '../features/settings/themeSlice';
+import { saveThemePreference } from '../features/settings/themeStorage';
 import type { AppDispatch, RootState } from './store';
 
 // Side effects (persistence) live here, never in reducers.
-// Later phases add theme persistence to this file.
 export const listenerMiddleware = createListenerMiddleware();
 
 const startAppListening = listenerMiddleware.startListening.withTypes<RootState, AppDispatch>();
@@ -25,5 +26,14 @@ startAppListening({
   matcher: isAnyOf(toggleFavourite, removeFavourite),
   effect: async (_action, listenerApi) => {
     await saveFavourites(listenerApi.getState().favourites);
+  },
+});
+
+// Persist the theme choice. Reads the state after the reducer ran, so toggleDarkMode
+// saves the resolved 'light' / 'dark'. hydrateTheme is deliberately not matched.
+startAppListening({
+  matcher: isAnyOf(setThemePreference, toggleDarkMode),
+  effect: async (_action, listenerApi) => {
+    await saveThemePreference(listenerApi.getState().theme.preference);
   },
 });
