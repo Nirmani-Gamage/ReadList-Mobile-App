@@ -3,16 +3,20 @@ import { setupListeners } from '@reduxjs/toolkit/query';
 
 import { authApi } from '../features/auth/authApi';
 import authReducer from '../features/auth/authSlice';
+import { booksApi } from '../features/books/booksApi';
 import { listenerMiddleware } from './listeners';
 
 export const store = configureStore({
-  // Later phases add favourites, theme and the books API here.
+  // Later phases add favourites and theme here.
   reducer: {
     auth: authReducer,
     [authApi.reducerPath]: authApi.reducer,
+    [booksApi.reducerPath]: booksApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().prepend(listenerMiddleware.middleware).concat(authApi.middleware),
+    getDefaultMiddleware()
+      .prepend(listenerMiddleware.middleware)
+      .concat(authApi.middleware, booksApi.middleware),
 });
 
 // Enables RTK Query refetchOnFocus / refetchOnReconnect behaviour.

@@ -1,17 +1,16 @@
 import { Feather } from '@expo/vector-icons';
-import { type ComponentProps, useMemo } from 'react';
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useAppTheme } from '../theme/useAppTheme';
-
-type FeatherName = ComponentProps<typeof Feather>['name'];
+import type { FeatherIconName } from './icons';
 
 type PrimaryButtonProps = {
   title: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  icon?: FeatherName;
+  icon?: FeatherIconName;
   testID?: string;
 };
 
