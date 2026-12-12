@@ -48,7 +48,8 @@ export function LoadingState() {
 
 type ErrorStateProps = {
   message?: string;
-  onRetry: () => void;
+  /** Omit to hide the retry button (e.g. an invalid link that retrying cannot fix). */
+  onRetry?: () => void;
 };
 
 export function ErrorState({
@@ -62,7 +63,7 @@ export function ErrorState({
       <Text style={styles.message} accessibilityRole="alert">
         {message}
       </Text>
-      <PrimaryButton title="Try again" icon="refresh-cw" onPress={onRetry} testID="retry-button" />
+      {onRetry ? <PrimaryButton title="Try again" icon="refresh-cw" onPress={onRetry} testID="retry-button" /> : null}
     </StateContainer>
   );
 }

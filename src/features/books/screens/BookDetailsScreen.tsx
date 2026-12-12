@@ -1,22 +1,114 @@
-import { Text } from 'react-native';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useEffect, useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { ScreenContainer } from '../../../components/ScreenContainer';
+import { ExpandableText } from '../../../components/ExpandableText';
+import { ErrorState, LoadingState } from '../../../components/ScreenState';
 import type { FavouritesScreenProps, HomeScreenProps } from '../../../navigation/types';
 import { useAppTheme } from '../../../theme/useAppTheme';
+import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
+import { BookCover } from '../components/BookCover';
+import { SubjectTags } from '../components/SubjectTags';
+import { UNKNOWN_AUTHOR } from '../mappers';
+import { isValidBookId } from '../types';
 
 /** Mounted in both the Home and Favourites stacks. */
 type BookDetailsScreenProps = HomeScreenProps<'BookDetails'> | FavouritesScreenProps<'BookDetails'>;
 
-// TODO Phase 5: fetch the work by id from Open Library and show its details.
-export function BookDetailsScreen({ route }: BookDetailsScreenProps) {
+const WIDE_BREAKPOINT = 600;
+
+function isNotFound(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 404;
+}
+
+// Loads everything from the id alone, so it also works from a deep link with an empty cache.
+export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps) {
   const theme = useAppTheme();
+  const { width } = useWindowDimensions();
   const { id } = route.params;
+  const valid = isValidBookId(id);
+
+  const { data, error, isError, isFetching, refetch } = useGetBookByIdQuery(id, { skip: !valid });
+  const author = useGetAuthorNameQuery(data?.authorId ?? skipToken);
+
+  const title = data?.title;
+  useEffect(() => {
+    if (title) {
+      navigation.setOptions({ title });
+    }
+  }, [navigation, title]);
+
+  const wide = width >= WIDE_BREAKPOINT;
+  const coverWidth = wide ? Math.min(width * 0.32, theme.spacing.xl * 10) : Math.min(width * 0.55, theme.spacing.xl * 8);
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        scroll: { flex: 1, backgroundColor: theme.colors.background },
+        content: { padding: theme.spacing.lg, gap: theme.spacing.lg },
+        header: { flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-start' : 'center', gap: theme.spacing.lg },
+        info: { flex: wide ? 1 : undefined, alignSelf: wide ? 'auto' : 'stretch', gap: theme.spacing.sm },
+        title: { ...theme.typography.title, color: theme.colors.text },
+        author: { ...theme.typography.body, color: theme.colors.textMuted },
+        published: { ...theme.typography.caption, color: theme.colors.textMuted },
+        sectionTitle: { ...theme.typography.heading, color: theme.colors.text, marginBottom: theme.spacing.sm },
+        description: { ...theme.typography.body, color: theme.colors.text },
+        noDescription: { ...theme.typography.body, color: theme.colors.textMuted, fontStyle: 'italic' },
+      }),
+    [theme, wide],
+  );
+
+  if (!valid) {
+    return <ErrorState message="This book link isn't valid." />;
+  }
+
+  if (isError && !isFetching) {
+    return isNotFound(error) ? (
+      <ErrorState message="We couldn't find this book." />
+    ) : (
+      <ErrorState message="Couldn't load this book. Check your connection and try again." onRetry={() => refetch()} />
+    );
+  }
+
+  if (!data) {
+    return <LoadingState />;
+  }
+
+  let authorName = UNKNOWN_AUTHOR;
+  if (author.isLoading) {
+    authorName = '…';
+  } else if (author.data) {
+    authorName = author.data;
+  }
 
   return (
-    <ScreenContainer centered>
-      <Text style={[theme.typography.heading, { color: theme.colors.text }]} testID="book-details-id">
-        Book id: {id}
-      </Text>
-    </ScreenContainer>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="book-details">
+      <View style={styles.header}>
+        <BookCover coverId={data.coverId} width={coverWidth} size="L" testID="book-details-cover" />
+        <View style={styles.info}>
+          <Text style={styles.title} accessibilityRole="header" testID="book-details-title">
+            {data.title}
+          </Text>
+          <Text style={styles.author} accessibilityLabel={author.isLoading ? 'Loading author' : `By ${authorName}`}>
+            {authorName}
+          </Text>
+          {data.firstPublishDate ? <Text style={styles.published}>First published {data.firstPublishDate}</Text> : null}
+          <SubjectTags subjects={data.subjects} />
+        </View>
+      </View>
+
+      <View>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          About this book
+        </Text>
+        {data.description ? (
+          <ExpandableText style={styles.description} testID="book-details-description">
+            {data.description}
+          </ExpandableText>
+        ) : (
+          <Text style={styles.noDescription}>No description available.</Text>
+        )}
+      </View>
+    </ScrollView>
   );
 }

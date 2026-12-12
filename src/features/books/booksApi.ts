@@ -1,8 +1,8 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-import { mapSubjectWork } from './mappers';
-import type { RawSubjectResponse } from './openLibraryTypes';
-import type { BookSummary } from './types';
+import { mapSubjectWork, mapWork, UNKNOWN_AUTHOR, workKeyToId } from './mappers';
+import type { RawAuthorDetails, RawSubjectResponse, RawWork } from './openLibraryTypes';
+import type { BookDetails, BookId, BookSummary } from './types';
 
 export const booksApi = createApi({
   reducerPath: 'booksApi',
@@ -12,8 +12,32 @@ export const booksApi = createApi({
       query: (subject) => ({ url: `/subjects/${encodeURIComponent(subject)}.json`, params: { limit: 20 } }),
       transformResponse: (response: RawSubjectResponse) => response.works.map(mapSubjectWork),
     }),
-    // Phase 5: add getBookById (GET /works/{id}.json) for the details screen.
+    getBookById: builder.query<BookDetails, BookId>({
+      // queryFn instead of query + transformResponse so a merged work's redirect
+      // record can be followed once to the work it now points to.
+      async queryFn(id, _api, _extraOptions, baseQuery) {
+        const result = await baseQuery(`/works/${encodeURIComponent(id)}.json`);
+        if (result.error) {
+          return { error: result.error };
+        }
+
+        let work = result.data as RawWork;
+        if (work.type?.key === '/type/redirect' && work.location) {
+          const redirected = await baseQuery(`/works/${encodeURIComponent(workKeyToId(work.location))}.json`);
+          if (redirected.error) {
+            return { error: redirected.error };
+          }
+          work = redirected.data as RawWork;
+        }
+
+        return { data: mapWork(work) };
+      },
+    }),
+    getAuthorName: builder.query<string, string>({
+      query: (authorId) => `/authors/${encodeURIComponent(authorId)}.json`,
+      transformResponse: (response: RawAuthorDetails) => response.name?.trim() || UNKNOWN_AUTHOR,
+    }),
   }),
 });
 
-export const { useGetBooksBySubjectQuery } = booksApi;
+export const { useGetBooksBySubjectQuery, useGetBookByIdQuery, useGetAuthorNameQuery } = booksApi;

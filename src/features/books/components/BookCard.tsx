@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
-import { memo, useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { memo, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { AppTheme } from '../../../theme/tokens';
 import { useAppTheme } from '../../../theme/useAppTheme';
-import { coverUrl, type BookSummary } from '../types';
+import type { BookSummary } from '../types';
+import { BookCover } from './BookCover';
 
 type BookCardProps = {
   book: BookSummary;
@@ -14,10 +15,7 @@ type BookCardProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const COVER_ASPECT_RATIO = 2 / 3;
-
 function makeStyles(theme: AppTheme) {
-  const coverWidth = theme.spacing.xl * 2;
   return StyleSheet.create({
     card: {
       flex: 1,
@@ -32,13 +30,6 @@ function makeStyles(theme: AppTheme) {
       backgroundColor: theme.colors.surface,
     },
     pressed: { opacity: 0.8 },
-    cover: {
-      width: coverWidth,
-      aspectRatio: COVER_ASPECT_RATIO,
-      borderRadius: theme.radius.sm,
-      backgroundColor: theme.colors.border,
-    },
-    coverPlaceholder: { alignItems: 'center', justifyContent: 'center' },
     info: { flex: 1, gap: theme.spacing.xs },
     title: { ...theme.typography.heading, color: theme.colors.text },
     author: { ...theme.typography.body, color: theme.colors.textMuted },
@@ -56,8 +47,6 @@ function makeStyles(theme: AppTheme) {
 function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavourite, style }: BookCardProps) {
   const theme = useAppTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const [coverFailed, setCoverFailed] = useState(false);
-  const uri = coverUrl(book.coverId);
 
   return (
     <Pressable
@@ -68,19 +57,7 @@ function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavouri
       testID={`book-card-${book.id}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed, style]}
     >
-      {uri && !coverFailed ? (
-        <Image
-          source={{ uri }}
-          style={styles.cover}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
-          onError={() => setCoverFailed(true)}
-        />
-      ) : (
-        <View style={[styles.cover, styles.coverPlaceholder]} testID="cover-placeholder">
-          <Feather name="book" size={theme.spacing.lg} color={theme.colors.textMuted} />
-        </View>
-      )}
+      <BookCover coverId={book.coverId} width={theme.spacing.xl * 2} testID={`book-card-cover-${book.id}`} />
 
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
