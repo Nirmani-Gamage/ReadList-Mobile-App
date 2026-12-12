@@ -7,18 +7,14 @@ import { FormScreen } from '../../../components/FormScreen';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { TextField } from '../../../components/TextField';
 import { TextLink } from '../../../components/TextLink';
+import type { AuthScreenProps } from '../../../navigation/types';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { useLoginMutation } from '../authApi';
 import { getAuthErrorMessage } from '../authErrors';
 import { loginSchema, type LoginForm } from '../validation';
 import { makeAuthScreenStyles } from './authScreenStyles';
 
-type LoginScreenProps = {
-  // Phase 3: replace with typed navigation props
-  onGoToRegister: () => void;
-};
-
-export function LoginScreen({ onGoToRegister }: LoginScreenProps) {
+export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
   const theme = useAppTheme();
   const styles = useMemo(() => makeAuthScreenStyles(theme), [theme]);
   const [login, { isLoading }] = useLoginMutation();
@@ -94,7 +90,7 @@ export function LoginScreen({ onGoToRegister }: LoginScreenProps) {
       />
 
       <PrimaryButton title="Sign in" onPress={onSubmit} loading={isLoading} testID="login-submit" />
-      <TextLink title="No account? Create one" onPress={onGoToRegister} testID="go-to-register" />
+      <TextLink title="No account? Create one" onPress={() => navigation.navigate('Register')} testID="go-to-register" />
       <Text style={styles.hint}>Demo account: emilys / emilyspass</Text>
     </FormScreen>
   );

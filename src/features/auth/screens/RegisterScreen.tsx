@@ -7,18 +7,12 @@ import { FormScreen } from '../../../components/FormScreen';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { TextField } from '../../../components/TextField';
 import { TextLink } from '../../../components/TextLink';
+import type { AuthScreenProps } from '../../../navigation/types';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { useRegisterMutation } from '../authApi';
 import { getAuthErrorMessage } from '../authErrors';
 import { registerSchema, type RegisterForm } from '../validation';
 import { makeAuthScreenStyles } from './authScreenStyles';
-
-type RegisterScreenProps = {
-  // Phase 3: replace with typed navigation props
-  onRegistered: () => void;
-  // Phase 3: replace with typed navigation props
-  onGoToLogin: () => void;
-};
 
 type FieldConfig = {
   name: keyof RegisterForm;
@@ -51,7 +45,7 @@ const FIELDS: FieldConfig[] = [
   },
 ];
 
-export function RegisterScreen({ onRegistered, onGoToLogin }: RegisterScreenProps) {
+export function RegisterScreen({ navigation }: AuthScreenProps<'Register'>) {
   const theme = useAppTheme();
   const styles = useMemo(() => makeAuthScreenStyles(theme), [theme]);
   const [register, { isLoading }] = useRegisterMutation();
@@ -68,7 +62,7 @@ export function RegisterScreen({ onRegistered, onGoToLogin }: RegisterScreenProp
     try {
       await register(newUser).unwrap();
       Alert.alert('Welcome!', "Account created. DummyJSON doesn't store new users, so sign in with the demo account.");
-      onRegistered();
+      navigation.navigate('Login');
     } catch (error) {
       setFormError(getAuthErrorMessage(error, 'Could not create your account. Please try again.'));
     }
@@ -107,7 +101,7 @@ export function RegisterScreen({ onRegistered, onGoToLogin }: RegisterScreenProp
       ))}
 
       <PrimaryButton title="Create account" onPress={onSubmit} loading={isLoading} testID="register-submit" />
-      <TextLink title="Already have an account? Sign in" onPress={onGoToLogin} testID="go-to-login" />
+      <TextLink title="Already have an account? Sign in" onPress={() => navigation.navigate('Login')} testID="go-to-login" />
     </FormScreen>
   );
 }
