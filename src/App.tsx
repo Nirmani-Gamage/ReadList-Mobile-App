@@ -1,24 +1,33 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Provider } from 'react-redux';
 
-export default function App() {
+import { store } from './store/store';
+import { useAppTheme } from './theme/useAppTheme';
+
+function Root() {
+  const theme = useAppTheme();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>ReadList</Text>
-      <StatusBar style="auto" />
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.background,
+        padding: theme.spacing.lg,
+      }}
+    >
+      <Text style={[theme.typography.title, { color: theme.colors.text }]}>ReadList</Text>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-  },
-});
+export default function App() {
+  return (
+    <Provider store={store}>
+      <Root />
+    </Provider>
+  );
+}
