@@ -26,6 +26,11 @@
     "plugins": [
       "expo-secure-store"
     ],
-    "scheme": "readlist"
+    "scheme": "readlist",
+    "extra": {
+      "eas": {
+        "projectId": "4ad37f05-0759-43a9-a15e-23d55ba80c45"
+      }
+    }
   }
 }
