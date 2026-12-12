@@ -4,11 +4,14 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 
 import { ExpandableText } from '../../../components/ExpandableText';
 import { FavouriteButton } from '../../../components/FavouriteButton';
+import { HeaderActions } from '../../../components/HeaderActions';
+import { IconButton } from '../../../components/IconButton';
 import { ErrorState, LoadingState } from '../../../components/ScreenState';
 import type { FavouritesScreenProps, HomeScreenProps } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { selectIsFavourite, toggleFavourite } from '../../favourites/favouritesSlice';
+import { shareBook } from '../../share/shareBook';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
 import { BookCover } from '../components/BookCover';
 import { SubjectTags } from '../components/SubjectTags';
@@ -54,22 +57,37 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
     }
   }, [dispatch, data, authorData]);
 
+  const onShare = useCallback(() => {
+    if (data) {
+      void shareBook({ id: data.id, title: data.title, author: authorData ?? UNKNOWN_AUTHOR });
+    }
+  }, [data, authorData]);
+
   useEffect(() => {
     if (!valid) {
       return;
     }
     navigation.setOptions({
       headerRight: () => (
-        <FavouriteButton
-          isFavourite={isFavourite}
-          onPress={onToggleFavourite}
-          title={title ?? 'this book'}
-          disabled={!canToggleFavourite}
-          testID="details-favourite-toggle"
-        />
+        <HeaderActions>
+          <IconButton
+            icon="share-2"
+            accessibilityLabel={`Share ${title ?? 'this book'}`}
+            onPress={onShare}
+            disabled={!canToggleFavourite}
+            testID="details-share"
+          />
+          <FavouriteButton
+            isFavourite={isFavourite}
+            onPress={onToggleFavourite}
+            title={title ?? 'this book'}
+            disabled={!canToggleFavourite}
+            testID="details-favourite-toggle"
+          />
+        </HeaderActions>
       ),
     });
-  }, [navigation, valid, isFavourite, onToggleFavourite, title, canToggleFavourite]);
+  }, [navigation, valid, isFavourite, onToggleFavourite, onShare, title, canToggleFavourite]);
 
   const wide = width >= WIDE_BREAKPOINT;
   const coverWidth = wide ? Math.min(width * 0.32, theme.spacing.xl * 10) : Math.min(width * 0.55, theme.spacing.xl * 8);
