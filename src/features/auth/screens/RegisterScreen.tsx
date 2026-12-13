@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Text, type TextInputProps } from 'react-native';
+import { Alert, Text, View, type TextInputProps } from 'react-native';
 
+import { Card } from '../../../components/Card';
 import { FormScreen } from '../../../components/FormScreen';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { TextField } from '../../../components/TextField';
@@ -11,6 +12,7 @@ import type { AuthScreenProps } from '../../../navigation/types';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { useRegisterMutation } from '../authApi';
 import { getAuthErrorMessage } from '../authErrors';
+import { AuthBrand } from '../components/AuthBrand';
 import { registerSchema, type RegisterForm } from '../validation';
 import { makeAuthScreenStyles } from './authScreenStyles';
 
@@ -70,38 +72,45 @@ export function RegisterScreen({ navigation }: AuthScreenProps<'Register'>) {
 
   return (
     <FormScreen>
-      <Text style={styles.title} accessibilityRole="header">
-        Create an account
-      </Text>
-      <Text style={styles.subtitle}>Join ReadList to save your favourite books</Text>
+      <AuthBrand tagline="Create your account" />
 
-      {formError ? (
-        <Text style={styles.formError} accessibilityRole="alert" testID="register-error">
-          {formError}
+      <Card style={styles.card}>
+        <Text style={styles.cardTitle} accessibilityRole="header">
+          Create an account
         </Text>
-      ) : null}
+        <Text style={styles.cardSubtitle}>Join ReadList to save your favourite books</Text>
 
-      {FIELDS.map(({ name, label, inputProps }) => (
-        <Controller
-          key={name}
-          control={control}
-          name={name}
-          render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
-            <TextField
-              {...inputProps}
-              label={label}
-              testID={`register-${name}`}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-            />
-          )}
-        />
-      ))}
+        {formError ? (
+          <Text style={styles.formError} accessibilityRole="alert" testID="register-error">
+            {formError}
+          </Text>
+        ) : null}
 
-      <PrimaryButton title="Create account" onPress={onSubmit} loading={isLoading} testID="register-submit" />
-      <TextLink title="Already have an account? Sign in" onPress={() => navigation.navigate('Login')} testID="go-to-login" />
+        {FIELDS.map(({ name, label, inputProps }) => (
+          <Controller
+            key={name}
+            control={control}
+            name={name}
+            render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+              <TextField
+                {...inputProps}
+                label={label}
+                testID={`register-${name}`}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={error?.message}
+              />
+            )}
+          />
+        ))}
+
+        <PrimaryButton title="Create account" onPress={onSubmit} loading={isLoading} testID="register-submit" />
+      </Card>
+
+      <View style={styles.links}>
+        <TextLink title="Already have an account? Sign in" onPress={() => navigation.navigate('Login')} testID="go-to-login" />
+      </View>
     </FormScreen>
   );
 }

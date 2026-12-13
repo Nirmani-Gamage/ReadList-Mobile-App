@@ -18,6 +18,15 @@ function makeStyles(theme: AppTheme) {
       backgroundColor: theme.colors.background,
     },
     title: { ...theme.typography.heading, color: theme.colors.text, textAlign: 'center' },
+    iconCircle: {
+      width: theme.sizes.emptyCircle,
+      height: theme.sizes.emptyCircle,
+      borderRadius: theme.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.primarySoft,
+    },
+    action: { marginTop: theme.spacing.sm, alignSelf: 'stretch', alignItems: 'center' },
     message: { ...theme.typography.body, color: theme.colors.textMuted, textAlign: 'center' },
   });
 }
@@ -63,15 +72,30 @@ type EmptyStateProps = {
   icon?: FeatherIconName;
   title?: string;
   message: string;
+  /** Optional call to action under the message, e.g. a PrimaryButton. */
+  action?: ReactNode;
+  /** Large variant: the icon sits in a soft primary circle. */
+  large?: boolean;
 };
 
-export function EmptyState({ icon = 'inbox', title, message }: EmptyStateProps) {
+export function EmptyState({ icon = 'inbox', title, message, action, large = false }: EmptyStateProps) {
   const { theme, styles } = useStateStyles();
   return (
     <StateContainer testID="empty-state">
-      <Feather name={icon} size={theme.touchTarget} color={theme.colors.textMuted} />
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+      {large ? (
+        <View style={styles.iconCircle}>
+          <Feather name={icon} size={theme.touchTarget} color={theme.colors.primary} />
+        </View>
+      ) : (
+        <Feather name={icon} size={theme.touchTarget} color={theme.colors.textMuted} />
+      )}
+      {title ? (
+        <Text style={styles.title} accessibilityRole="header">
+          {title}
+        </Text>
+      ) : null}
       <Text style={styles.message}>{message}</Text>
+      {action ? <View style={styles.action}>{action}</View> : null}
     </StateContainer>
   );
 }

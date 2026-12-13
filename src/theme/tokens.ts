@@ -61,6 +61,18 @@ export const sizes = {
   heroBackdrop: 280,
   /** Max width of text content on wide screens, so lines stay readable in landscape. */
   readableWidth: 720,
+  /** Max width of the login / register card. */
+  formWidth: 480,
+  /** App mark on the auth screens, and the soft circle around it. */
+  brandMark: 72,
+  brandCircle: 112,
+  /** Soft circle behind a large empty-state icon. */
+  emptyCircle: 96,
+  /** Profile avatar ring: line width and the gap between ring and picture. */
+  avatarRing: 3,
+  avatarRingGap: 3,
+  /** Tab bar height above the bottom safe-area inset. */
+  tabBar: 64,
 } as const;
 
 /** Blur strength for the Details backdrop (React Native Image blurRadius). */
@@ -82,6 +94,9 @@ export const motion = {
   pulseMinOpacity: 0.4,
   /** Subject chip selection cross-fade. */
   chipFadeMs: 180,
+  /** Heart "pop" when a book is favourited: scale up quickly, then spring back (~250 ms). */
+  popScale: 1.25,
+  popUpMs: 100,
 } as const;
 
 export type ColorTokens = {

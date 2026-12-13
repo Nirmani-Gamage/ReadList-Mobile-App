@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { FlatList, StyleSheet, type ListRenderItem } from 'react-native';
 
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { EmptyState } from '../../../components/ScreenState';
 import { useListColumns } from '../../../hooks/useListColumns';
 import type { FavouritesScreenProps } from '../../../navigation/types';
@@ -23,6 +24,8 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps<'Favourit
   // Stays inside the Favourites stack, so back returns here.
   const openBook = useCallback((id: BookId) => navigation.navigate('BookDetails', { id }), [navigation]);
 
+  const browseBooks = useCallback(() => navigation.navigate('HomeTab', { screen: 'BookList' }), [navigation]);
+
   // The heart on each card toggles, which removes the book from this list.
   const renderItem = useCallback<ListRenderItem<BookSummary>>(
     ({ item }) => <FavouriteBookCard book={item} onOpen={openBook} style={itemStyle} />,
@@ -40,7 +43,13 @@ export function FavouritesScreen({ navigation }: FavouritesScreenProps<'Favourit
       contentContainerStyle={contentContainerStyle}
       columnWrapperStyle={columnWrapperStyle}
       ListEmptyComponent={
-        <EmptyState icon="heart" title="No favourites yet" message="Tap the heart on any book to save it here." />
+        <EmptyState
+          large
+          icon="heart"
+          title="No favourites yet"
+          message="Tap the heart on any book to save it here."
+          action={<PrimaryButton title="Browse books" icon="book-open" onPress={browseBooks} testID="browse-books" />}
+        />
       }
       testID="favourites-list"
     />

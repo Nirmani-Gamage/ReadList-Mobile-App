@@ -33,14 +33,12 @@ export function DarkModeRow() {
           gap: theme.spacing.md,
           paddingHorizontal: theme.spacing.md,
           paddingVertical: theme.spacing.sm,
-          borderRadius: theme.radius.md,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.surface,
         },
         pressed: { opacity: 0.85 },
         label: { ...theme.typography.body, color: theme.colors.text, flex: 1 },
-        hint: { ...theme.typography.caption, color: theme.colors.textMuted, marginTop: theme.spacing.xs },
+        // The row sits inside a settings Card, which provides the surface and border.
+        footer: { paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
+        hint: { ...theme.typography.caption, color: theme.colors.textMuted },
       }),
     [theme],
   );
@@ -70,13 +68,15 @@ export function DarkModeRow() {
         />
       </Pressable>
 
-      {preference === 'system' ? (
-        <Text style={styles.hint} testID="theme-following-system">
-          Following your phone&apos;s setting
-        </Text>
-      ) : (
-        <TextLink title="Use system setting" onPress={onUseSystem} testID="use-system-theme" />
-      )}
+      <View style={styles.footer}>
+        {preference === 'system' ? (
+          <Text style={styles.hint} testID="theme-following-system">
+            Following your phone&apos;s setting
+          </Text>
+        ) : (
+          <TextLink title="Use system setting" onPress={onUseSystem} testID="use-system-theme" />
+        )}
+      </View>
     </View>
   );
 }

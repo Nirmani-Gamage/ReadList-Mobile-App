@@ -7,11 +7,13 @@ import { useAppTheme } from '../theme/useAppTheme';
 type AvatarProps = {
   uri?: string;
   size: number;
+  /** Primary-coloured ring with a small gap around the picture, plus a soft shadow. */
+  ring?: boolean;
   testID?: string;
 };
 
 /** Round profile picture with a Feather "user" placeholder when missing or failed. */
-export function Avatar({ uri, size, testID }: AvatarProps) {
+export function Avatar({ uri, size, ring = false, testID }: AvatarProps) {
   const theme = useAppTheme();
   // Tracks the failed URL (not a boolean) so a new picture gets a fresh attempt.
   const [failedUri, setFailedUri] = useState<string | undefined>(undefined);
@@ -30,25 +32,32 @@ export function Avatar({ uri, size, testID }: AvatarProps) {
           justifyContent: 'center',
           overflow: 'hidden',
         },
+        ring: {
+          padding: theme.sizes.avatarRingGap,
+          borderRadius: theme.radius.pill,
+          borderWidth: theme.sizes.avatarRing,
+          borderColor: theme.colors.primary,
+          backgroundColor: theme.colors.background,
+          ...theme.shadow.sm,
+        },
       }),
     [theme, size],
   );
 
-  if (!uri || uri === failedUri) {
-    return (
+  const picture =
+    !uri || uri === failedUri ? (
       <View style={styles.avatar} testID={testID ? `${testID}-placeholder` : undefined}>
         <Feather name="user" size={size / 2} color={theme.colors.textMuted} />
       </View>
+    ) : (
+      <Image
+        source={{ uri }}
+        style={styles.avatar}
+        accessibilityIgnoresInvertColors
+        onError={() => setFailedUri(uri)}
+        testID={testID}
+      />
     );
-  }
 
-  return (
-    <Image
-      source={{ uri }}
-      style={styles.avatar}
-      accessibilityIgnoresInvertColors
-      onError={() => setFailedUri(uri)}
-      testID={testID}
-    />
-  );
+  return ring ? <View style={styles.ring}>{picture}</View> : picture;
 }

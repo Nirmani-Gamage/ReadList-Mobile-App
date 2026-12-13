@@ -1,6 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useMemo } from 'react';
+import { StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../features/auth/screens/RegisterScreen';
@@ -39,6 +42,16 @@ function ProfileTabIcon({ color, size }: TabIconProps) {
   return <Feather name="user" color={color} size={size} />;
 }
 
+type TabLabelProps = { focused: boolean; color: string; children: string };
+
+/** Inter SemiBold on the active tab, regular on the others. */
+function TabLabel({ focused, color, children }: TabLabelProps) {
+  const theme = useAppTheme();
+  const { caption, label } = theme.typography;
+  const style = focused ? { ...caption, fontFamily: label.fontFamily, fontWeight: label.fontWeight } : caption;
+  return <Text style={[style, { color }]}>{children}</Text>;
+}
+
 function AuthNavigator() {
   return (
     <AuthStack.Navigator screenOptions={{ headerShown: false }}>
@@ -70,9 +83,29 @@ function FavouritesNavigator() {
 function MainNavigator() {
   const theme = useAppTheme();
   const favouriteCount = useAppSelector(selectFavouriteCount);
+  const insets = useSafeAreaInsets();
+
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      tabBarActiveTintColor: theme.colors.primary,
+      tabBarInactiveTintColor: theme.colors.textMuted,
+      tabBarLabel: TabLabel,
+      // Taller than the default, with the bottom safe-area inset added below the icons.
+      tabBarStyle: {
+        height: theme.sizes.tabBar + insets.bottom,
+        paddingTop: theme.spacing.sm,
+        paddingBottom: insets.bottom + theme.spacing.sm,
+        backgroundColor: theme.colors.surface,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: theme.colors.border,
+      },
+    }),
+    [theme, insets.bottom],
+  );
 
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false }}>
+    <Tab.Navigator screenOptions={screenOptions}>
       <Tab.Screen name="HomeTab" component={HomeNavigator} options={{ title: 'Home', tabBarIcon: HomeTabIcon }} />
       <Tab.Screen
         name="FavouritesTab"
