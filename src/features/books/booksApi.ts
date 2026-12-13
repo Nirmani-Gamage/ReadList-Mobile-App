@@ -1,11 +1,19 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 import { mapSearchResponse, mapSubjectWork, mapWork, UNKNOWN_AUTHOR, workKeyToId } from './mappers';
-import type { RawAuthorDetails, RawSearchResponse, RawSubjectResponse, RawWork } from './openLibraryTypes';
+import type {
+  RawAuthorDetails,
+  RawAuthorWorkEntry,
+  RawAuthorWorksResponse,
+  RawSearchResponse,
+  RawSubjectResponse,
+  RawWork,
+} from './openLibraryTypes';
 import type { BookDetails, BookId, BookSummary } from './types';
 
 const SEARCH_FIELDS = 'key,title,author_name,cover_i,first_publish_year';
 const SEARCH_LIMIT = 20;
+const AUTHOR_WORKS_LIMIT = 50;
 
 export const booksApi = createApi({
   reducerPath: 'booksApi',
@@ -48,8 +56,22 @@ export const booksApi = createApi({
       query: (authorId) => `/authors/${encodeURIComponent(authorId)}.json`,
       transformResponse: (response: RawAuthorDetails) => response.name?.trim() || UNKNOWN_AUTHOR,
     }),
+    // Raw entries: the screen filters them with selectMoreByAuthor, which needs the
+    // current book's ids and the author's name (both known only on the details screen).
+    getAuthorWorks: builder.query<RawAuthorWorkEntry[], string>({
+      query: (authorId) => ({
+        url: `/authors/${encodeURIComponent(authorId)}/works.json`,
+        params: { limit: AUTHOR_WORKS_LIMIT },
+      }),
+      transformResponse: (response: RawAuthorWorksResponse) => response.entries ?? [],
+    }),
   }),
 });
 
-export const { useGetBooksBySubjectQuery, useSearchBooksQuery, useGetBookByIdQuery, useGetAuthorNameQuery } =
-  booksApi;
+export const {
+  useGetBooksBySubjectQuery,
+  useSearchBooksQuery,
+  useGetBookByIdQuery,
+  useGetAuthorNameQuery,
+  useGetAuthorWorksQuery,
+} = booksApi;

@@ -56,6 +56,8 @@ export const touchTarget = 48;
 export const sizes = {
   coverSm: 72,
   coverFeatured: 130,
+  /** Compact cover cards, e.g. "More by this author". */
+  coverCompact: 110,
   /** Details hero: cover width and the blurred backdrop height on phones. */
   coverHero: 150,
   heroBackdrop: 280,

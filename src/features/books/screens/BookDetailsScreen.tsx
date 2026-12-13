@@ -16,12 +16,16 @@ import { shareBook } from '../../share/shareBook';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
 import { BookHero } from '../components/BookHero';
 import { DetailsSkeleton } from '../components/DetailsSkeleton';
+import { MoreByAuthor } from '../components/MoreByAuthor';
 import { SubjectTags } from '../components/SubjectTags';
 import { detailsToSummary, UNKNOWN_AUTHOR } from '../mappers';
-import { isValidBookId } from '../types';
+import { isValidBookId, type BookId } from '../types';
 
 /** Mounted in both the Home and Favourites stacks. */
 type BookDetailsScreenProps = HomeScreenProps<'BookDetails'> | FavouritesScreenProps<'BookDetails'>;
+
+/** What the Home and Favourites stacks share for this screen. */
+type DetailsStackNavigation = { push: (screen: 'BookDetails', params: { id: BookId }) => void };
 
 const WIDE_BREAKPOINT = 600;
 
@@ -68,6 +72,15 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
       }
     },
     [dispatch, data, authorData],
+  );
+
+  // push (not navigate) stacks a new details screen, so Back returns to this book.
+  // Both stacks declare BookDetails: { id }, but push on the union of their navigation
+  // types doesn't resolve, so view it through the shape the two have in common.
+  const detailsStack: DetailsStackNavigation = navigation;
+  const openAuthorBook = useCallback(
+    (bookId: BookId) => detailsStack.push('BookDetails', { id: bookId }),
+    [detailsStack],
   );
 
   const onShare = useCallback(() => {
@@ -205,7 +218,15 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
           </View>
         </View>
 
-        {/* Step F-3: the "More by this author" row goes here, after the description. */}
+        {/* Only once the real author name is known; MoreByAuthor hides itself on errors or no results. */}
+        {authorData && authorData !== UNKNOWN_AUTHOR ? (
+          <MoreByAuthor
+            authorId={data.authorId}
+            authorName={authorData}
+            currentIds={[id, data.id]}
+            onOpen={openAuthorBook}
+          />
+        ) : null}
       </View>
     </ScrollView>
   );

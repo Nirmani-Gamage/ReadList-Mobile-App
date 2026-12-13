@@ -2,15 +2,18 @@ import {
   authorKeyToId,
   cleanDescription,
   detailsToSummary,
+  isMappableAuthorWork,
   isMappableSearchDoc,
+  mapAuthorWork,
   mapSearchDoc,
   mapSearchResponse,
   mapSubjectWork,
   mapWork,
   parseFirstYear,
+  selectMoreByAuthor,
   workKeyToId,
 } from '../mappers';
-import type { RawSearchDoc, RawSubjectWork, RawWork } from '../openLibraryTypes';
+import type { RawAuthorWorkEntry, RawSearchDoc, RawSubjectWork, RawWork } from '../openLibraryTypes';
 import { coverUrl, isValidBookId } from '../types';
 
 describe('workKeyToId', () => {
@@ -295,5 +298,105 @@ describe('mapSearchResponse', () => {
 
   it('returns an empty list when docs is missing', () => {
     expect(mapSearchResponse({})).toEqual([]);
+  });
+});
+
+describe('mapAuthorWork', () => {
+  it('uses the first cover above 0 and the given author name', () => {
+    expect(mapAuthorWork({ key: '/works/OL66562W', title: 'Emma', covers: [-1, 9278292, 12345] }, 'Jane Austen')).toEqual({
+      id: 'OL66562W',
+      title: 'Emma',
+      author: 'Jane Austen',
+      coverId: 9278292,
+    });
+  });
+
+  it.each<[string, RawAuthorWorkEntry['covers']]>([
+    ['no covers field', undefined],
+    ['null covers', null],
+    ['an empty list', []],
+    ['only -1', [-1]],
+  ])('has no cover with %s', (_label, covers) => {
+    const book = mapAuthorWork({ key: '/works/OL1W', title: ' Persuasion ', covers }, 'Jane Austen');
+    expect(book.coverId).toBeUndefined();
+    expect(book.title).toBe('Persuasion');
+    expect(book.firstPublishYear).toBeUndefined();
+  });
+
+  it('accepts only /works/ keys with a title', () => {
+    expect(isMappableAuthorWork({ key: '/works/OL1W', title: 'Emma' })).toBe(true);
+    expect(isMappableAuthorWork({ key: '/books/OL1M', title: 'Emma' })).toBe(false);
+    expect(isMappableAuthorWork({ key: '/works/OL1W', title: '  ' })).toBe(false);
+    expect(isMappableAuthorWork({ title: 'Emma' })).toBe(false);
+  });
+});
+
+describe('selectMoreByAuthor', () => {
+  const ids = (books: { id: string }[]) => books.map((book) => book.id);
+
+  it('excludes the current book by route id and by loaded (redirected) id', () => {
+    const entries: RawAuthorWorkEntry[] = [
+      { key: '/works/OL1W', title: 'Route id' },
+      { key: '/works/OL2W', title: 'Loaded id' },
+      { key: '/works/OL3W', title: 'Other' },
+    ];
+    expect(ids(selectMoreByAuthor(entries, 'A', ['OL1W', 'OL2W']))).toEqual(['OL3W']);
+  });
+
+  it('drops non-work keys, missing keys and blank or missing titles', () => {
+    const entries: RawAuthorWorkEntry[] = [
+      { key: '/books/OL9M', title: 'Edition' },
+      { title: 'No key' },
+      { key: '/works/OL4W', title: '   ' },
+      { key: '/works/OL5W' },
+      { key: '/works/OL6W', title: 'Kept' },
+    ];
+    expect(ids(selectMoreByAuthor(entries, 'A', []))).toEqual(['OL6W']);
+  });
+
+  it('drops duplicate ids and duplicate titles (case-insensitive), keeping the first', () => {
+    const entries: RawAuthorWorkEntry[] = [
+      { key: '/works/OL1W', title: 'Emma' },
+      { key: '/works/OL1W', title: 'Emma (again)' },
+      { key: '/works/OL2W', title: 'EMMA' },
+      { key: '/works/OL3W', title: ' emma ' },
+      { key: '/works/OL4W', title: 'Persuasion' },
+    ];
+    expect(ids(selectMoreByAuthor(entries, 'A', []))).toEqual(['OL1W', 'OL4W']);
+  });
+
+  it('does not let the current book block another work with the same title', () => {
+    const entries: RawAuthorWorkEntry[] = [
+      { key: '/works/OL1W', title: 'Emma' },
+      { key: '/works/OL2W', title: 'Emma' },
+    ];
+    expect(ids(selectMoreByAuthor(entries, 'A', ['OL1W']))).toEqual(['OL2W']);
+  });
+
+  it('puts books with covers first and otherwise keeps the API order', () => {
+    const entries: RawAuthorWorkEntry[] = [
+      { key: '/works/OL1W', title: 'No cover 1' },
+      { key: '/works/OL2W', title: 'Cover 1', covers: [11] },
+      { key: '/works/OL3W', title: 'No cover 2', covers: [-1] },
+      { key: '/works/OL4W', title: 'Cover 2', covers: [22] },
+    ];
+    expect(ids(selectMoreByAuthor(entries, 'A', []))).toEqual(['OL2W', 'OL4W', 'OL1W', 'OL3W']);
+  });
+
+  it('caps the result at max (default 10) after sorting', () => {
+    const entries: RawAuthorWorkEntry[] = Array.from({ length: 14 }, (_, index) => ({
+      key: `/works/OL${index + 1}W`,
+      title: `Book ${index + 1}`,
+      covers: index >= 10 ? [index] : undefined,
+    }));
+    const result = selectMoreByAuthor(entries, 'A', []);
+    expect(result).toHaveLength(10);
+    expect(ids(result).slice(0, 4)).toEqual(['OL11W', 'OL12W', 'OL13W', 'OL14W']);
+    expect(selectMoreByAuthor(entries, 'A', [], 3)).toHaveLength(3);
+  });
+
+  it('sets the author name on every book', () => {
+    const [book] = selectMoreByAuthor([{ key: '/works/OL1W', title: 'Emma' }], 'Jane Austen', []);
+    expect(book.author).toBe('Jane Austen');
   });
 });

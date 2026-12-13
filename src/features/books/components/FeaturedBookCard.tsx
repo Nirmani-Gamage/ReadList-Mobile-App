@@ -9,21 +9,25 @@ import { BookCover } from './BookCover';
 type FeaturedBookCardProps = {
   book: BookSummary;
   onOpen: (id: BookId) => void;
+  /** Card and cover width; defaults to theme.sizes.coverFeatured. */
+  width?: number;
+  testID?: string;
 };
 
-/** Large cover with a two-line serif title, for the horizontal Featured row. */
-function FeaturedBookCardComponent({ book, onOpen }: FeaturedBookCardProps) {
+/** Cover with a two-line serif title, for horizontal rows (Featured, More by this author). */
+function FeaturedBookCardComponent({ book, onOpen, width, testID }: FeaturedBookCardProps) {
   const theme = useAppTheme();
   const { scale, onPressIn, onPressOut } = usePressScale();
   const onPress = useCallback(() => onOpen(book.id), [onOpen, book.id]);
+  const cardWidth = width ?? theme.sizes.coverFeatured;
 
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        card: { width: theme.sizes.coverFeatured, gap: theme.spacing.sm },
+        card: { width: cardWidth, gap: theme.spacing.sm },
         title: { ...theme.typography.subheading, color: theme.colors.text },
       }),
-    [theme],
+    [theme, cardWidth],
   );
 
   return (
@@ -36,9 +40,9 @@ function FeaturedBookCardComponent({ book, onOpen }: FeaturedBookCardProps) {
         accessibilityLabel={`${book.title} by ${book.author}`}
         accessibilityHint="Opens book details"
         style={styles.card}
-        testID={`featured-card-${book.id}`}
+        testID={testID ?? `featured-card-${book.id}`}
       >
-        <BookCover coverId={book.coverId} width={theme.sizes.coverFeatured} size="L" shadow="md" />
+        <BookCover coverId={book.coverId} width={cardWidth} size="L" shadow="md" />
         <Text style={styles.title} numberOfLines={2}>
           {book.title}
         </Text>

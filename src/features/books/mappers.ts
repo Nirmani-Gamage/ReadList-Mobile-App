@@ -1,4 +1,10 @@
-import type { RawSearchDoc, RawSearchResponse, RawSubjectWork, RawWork } from './openLibraryTypes';
+import type {
+  RawAuthorWorkEntry,
+  RawSearchDoc,
+  RawSearchResponse,
+  RawSubjectWork,
+  RawWork,
+} from './openLibraryTypes';
 import type { BookDetails, BookId, BookSummary } from './types';
 
 export const UNKNOWN_AUTHOR = 'Unknown author';
@@ -58,6 +64,56 @@ export function mapSearchResponse(response: RawSearchResponse): BookSummary[] {
     }
   }
   return books;
+}
+
+/** An author-works entry we can show and open: a /works/ key and a non-empty title. */
+export type MappableAuthorWork = RawAuthorWorkEntry & { key: string; title: string };
+
+export function isMappableAuthorWork(entry: RawAuthorWorkEntry): entry is MappableAuthorWork {
+  return typeof entry.key === 'string' && WORK_KEY.test(entry.key) && Boolean(entry.title?.trim());
+}
+
+/** The author's name comes from the details screen: entries only carry author keys. */
+export function mapAuthorWork(entry: MappableAuthorWork, authorName: string): BookSummary {
+  return {
+    id: workKeyToId(entry.key),
+    title: entry.title.trim(),
+    author: authorName,
+    coverId: entry.covers?.find((cover) => cover > 0),
+  };
+}
+
+/**
+ * The "More by this author" row: openable works only, without the book being viewed
+ * (pass both the route id and the loaded id, since a redirect can change it), without
+ * duplicate ids or titles (Open Library often lists one title as several works), books
+ * with covers first (otherwise in API order), at most `max`.
+ */
+export function selectMoreByAuthor(
+  entries: readonly RawAuthorWorkEntry[],
+  authorName: string,
+  currentIds: readonly BookId[],
+  max = 10,
+): BookSummary[] {
+  const excluded = new Set(currentIds);
+  const seenTitles = new Set<string>();
+  const books: BookSummary[] = [];
+  for (const entry of entries) {
+    if (!isMappableAuthorWork(entry)) {
+      continue;
+    }
+    const book = mapAuthorWork(entry, authorName);
+    const titleKey = book.title.toLocaleLowerCase();
+    if (excluded.has(book.id) || seenTitles.has(titleKey)) {
+      continue;
+    }
+    excluded.add(book.id);
+    seenTitles.add(titleKey);
+    books.push(book);
+  }
+  const withCovers = books.filter((book) => book.coverId !== undefined);
+  const withoutCovers = books.filter((book) => book.coverId === undefined);
+  return [...withCovers, ...withoutCovers].slice(0, max);
 }
 
 /**

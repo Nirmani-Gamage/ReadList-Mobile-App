@@ -64,3 +64,16 @@ export type RawSearchResponse = {
   numFound?: number;
   docs?: RawSearchDoc[];
 };
+
+/** One entry of /authors/{id}/works.json. Many works have no covers. */
+export type RawAuthorWorkEntry = {
+  key?: string;
+  title?: string;
+  /** May contain -1 for a missing cover. */
+  covers?: number[] | null;
+};
+
+export type RawAuthorWorksResponse = {
+  size?: number;
+  entries?: RawAuthorWorkEntry[];
+};
