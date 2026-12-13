@@ -92,17 +92,25 @@ Scan the QR code with Expo Go (Android) or the Camera app (iOS).
 
 | Login | Home | Details | Favourites |
 | --- | --- | --- | --- |
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Details](docs/screenshots/details.png) | ![Favourites](docs/screenshots/favourites.png) |
+| ![Login](<docs/screenshots/Logging.jpeg>) | ![Home](<docs/screenshots/Home.jpeg>) | ![Details](<docs/screenshots/Details(1).jpeg>) | ![Favourites](<docs/screenshots/Favourites(all).jpeg>) |
 
-| Share | Deep link | Dark mode |
+| Share | Deep link | Dark mode | Search |
+| --- | --- | --- | --- |
+| ![Share](<docs/screenshots/Share.jpeg>) | ![Deep link](<docs/screenshots/Deeplink.jpeg>) | ![Dark mode](<docs/screenshots/Dark.jpeg>) | ![Search](<docs/screenshots/Search.jpeg>) |
+
+### More screenshots
+
+Reading shelves on the Favourites tab:
+
+| Want to read | Reading | Finished |
 | --- | --- | --- |
-| ![Share](docs/screenshots/share.png) | ![Deep link](docs/screenshots/deeplink.png) | ![Dark mode](docs/screenshots/dark.png) |
+| ![Favourites: Want to read](<docs/screenshots/Favourites(want to read).jpeg>) | ![Favourites: Reading](<docs/screenshots/Favourite(reading).jpeg>) | ![Favourites: Finished](<docs/screenshots/Favourite(finished).jpeg>) |
 
-Optional extras:
+More of Details, and more of dark mode:
 
-| Search | Reading shelves | More by this author |
-| --- | --- | --- |
-| ![Search](docs/screenshots/search.png) | ![Reading shelves](docs/screenshots/shelves.png) | ![More by this author](docs/screenshots/more-by-author.png) |
+| Details (2) | Details (3) | Dark mode (2) | Dark mode (3) |
+| --- | --- | --- | --- |
+| ![Details (2)](<docs/screenshots/Details(2).jpeg>) | ![Details (3)](<docs/screenshots/Details(3).jpeg>) | ![Dark mode (2)](<docs/screenshots/Dark(1).jpeg>) | ![Dark mode (3)](<docs/screenshots/Dark(2).jpeg>) |
 
 ## Architecture overview
 
