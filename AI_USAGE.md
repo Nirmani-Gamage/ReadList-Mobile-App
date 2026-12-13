@@ -36,6 +36,15 @@
 - **Commits**
   - I chose to make every commit myself instead of letting the agent commit.
   - I reviewed the changes and the suggested file split for each phase before committing.
+- **Visual redesign**
+  - I thought the first version looked too basic, so I asked for a step-by-step visual redesign with strict rules: presentation only, no logic changes, and all tests must pass.
+  - I tested and committed each step myself on a separate `polish` branch, with a tag (`v1.0-before-polish`) to roll back to.
+- **"More by this author" covers**
+  - The row showed mostly placeholder covers, because Open Library lists an author's recent translations first.
+  - I changed the request limit from 12 to 50, so more books with covers are found.
+- **Testing the debounce without a new package**
+  - No React test renderer was installed, so the hook couldn't be rendered in Jest.
+  - Instead of adding a package, the debounce timing was moved into a pure function (`createDebouncer`) and tested with fake timers.
 
 ## How I verified the code
 
