@@ -8,6 +8,8 @@ import { Provider } from 'react-redux';
 import { restoreSession } from './features/auth/authSlice';
 import { hydrateFavourites } from './features/favourites/favouritesSlice';
 import { loadFavourites } from './features/favourites/favouritesStorage';
+import { hydrateRecent } from './features/recent/recentSlice';
+import { loadRecent } from './features/recent/recentStorage';
 import { hydrateTheme } from './features/settings/themeSlice';
 import { loadThemePreference } from './features/settings/themeStorage';
 import { linking, readInitialUrl } from './navigation/linking';
@@ -25,8 +27,8 @@ function AppContent() {
   const dispatch = useAppDispatch();
   const [boot, setBoot] = useState<{ done: boolean; initialUrl: string | null }>({ done: false, initialUrl: null });
 
-  // Restore the session, load favourites, the theme and the fonts, and read the launch
-  // URL in parallel. The spinner stays up until all finish, so the Favourites tab never
+  // Restore the session, load favourites, recently viewed, the theme and the fonts, and
+  // read the launch URL in parallel. The spinner stays up until all finish, so the Favourites tab never
   // flashes empty, a saved dark theme never flashes light and text never swaps font.
   // loadAppFonts never rejects: on failure or timeout the system font is used.
   // Until hydrateTheme runs, the preference is 'system', so the spinner follows the phone.
@@ -36,6 +38,7 @@ function AppContent() {
     Promise.all([
       dispatch(restoreSession()),
       loadFavourites().then((favourites) => dispatch(hydrateFavourites(favourites))),
+      loadRecent().then((books) => dispatch(hydrateRecent(books))),
       loadThemePreference().then((preference) => dispatch(hydrateTheme(preference))),
       loadAppFonts(),
       readInitialUrl().then((url) => {

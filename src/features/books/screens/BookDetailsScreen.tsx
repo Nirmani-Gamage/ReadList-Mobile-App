@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { ShelfSelector } from '../../favourites/components/ShelfSelector';
 import { selectIsFavourite, selectShelf, setShelf, toggleFavourite, type Shelf } from '../../favourites/favouritesSlice';
+import { recordView } from '../../recent/recentSlice';
 import { shareBook } from '../../share/shareBook';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
 import { BookHero } from '../components/BookHero';
@@ -57,6 +58,15 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
   // Wait for the author too, so the saved favourite has the real author name.
   const canToggleFavourite = Boolean(data) && !author.isLoading;
   const authorData = author.data;
+
+  // Record the view once the book and author have loaded, with the same summary the heart
+  // saves (data.id is the canonical id after a redirect). Re-runs only when the loaded book
+  // or author changes, so one visit records once; invalid-id and error states never get here.
+  useEffect(() => {
+    if (data && !author.isLoading) {
+      dispatch(recordView(detailsToSummary(data, authorData ?? UNKNOWN_AUTHOR)));
+    }
+  }, [dispatch, data, authorData, author.isLoading]);
 
   const onToggleFavourite = useCallback(() => {
     if (data) {

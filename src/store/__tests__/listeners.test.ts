@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { BookSummary } from '../../features/books/types';
 import { emptyFavouritesState, hydrateFavourites, setShelf } from '../../features/favourites/favouritesSlice';
+import { clearRecent, hydrateRecent, recordView } from '../../features/recent/recentSlice';
 import { hydrateTheme, setThemePreference, toggleDarkMode } from '../../features/settings/themeSlice';
 import { store } from '../store';
 
@@ -11,6 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 const THEME_KEY = 'readlist.theme.v1';
 const FAVOURITES_KEY = 'readlist.favourites.v1';
+const RECENT_KEY = 'readlist.recent.v1';
 
 /** Listener effects are async; let them finish before asserting. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -18,6 +20,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 beforeEach(async () => {
   store.dispatch(hydrateTheme('system'));
   store.dispatch(hydrateFavourites(emptyFavouritesState));
+  store.dispatch(hydrateRecent([]));
   await flush();
   await AsyncStorage.clear();
   jest.clearAllMocks();
@@ -58,5 +61,30 @@ describe('favourites persistence listener', () => {
     await flush();
     const saved: unknown = JSON.parse((await AsyncStorage.getItem(FAVOURITES_KEY)) ?? 'null');
     expect(saved).toEqual({ byId: { [dune.id]: dune }, order: [dune.id], shelfById: { [dune.id]: 'reading' } });
+  });
+});
+
+describe('recently viewed persistence listener', () => {
+  const dune: BookSummary = { id: 'OL893414W', title: 'Dune', author: 'Frank Herbert' };
+  const emma: BookSummary = { id: 'OL66562W', title: 'Emma', author: 'Jane Austen' };
+
+  it('does not save when hydrating from disk', async () => {
+    store.dispatch(hydrateRecent([dune]));
+    await flush();
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('saves after recordView, newest first', async () => {
+    store.dispatch(recordView(dune));
+    store.dispatch(recordView(emma));
+    await flush();
+    expect(JSON.parse((await AsyncStorage.getItem(RECENT_KEY)) ?? 'null')).toEqual([emma, dune]);
+  });
+
+  it('saves an empty list after clearRecent', async () => {
+    store.dispatch(recordView(dune));
+    store.dispatch(clearRecent());
+    await flush();
+    expect(await AsyncStorage.getItem(RECENT_KEY)).toBe('[]');
   });
 });

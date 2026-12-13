@@ -10,11 +10,15 @@ import type { HomeScreenProps } from '../../../navigation/types';
 import { useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { FavouriteBookCard } from '../../favourites/components/FavouriteBookCard';
+import { RecentlyViewed } from '../../recent/components/RecentlyViewed';
+import { selectRecentIds } from '../../recent/recentSlice';
 import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../booksApi';
 import { FeaturedBookCard } from '../components/FeaturedBookCard';
 import { CardListSkeleton, FeaturedSkeleton } from '../components/HomeSkeleton';
 import { HomeHeader } from '../components/HomeHeader';
 import { SearchBar } from '../components/SearchBar';
+import { SurpriseButton } from '../components/SurpriseButton';
+import { pickSurpriseBook } from '../pickSurpriseBook';
 import { getSubjectLabel, SubjectChips, type SubjectSlug } from '../components/SubjectChips';
 import type { BookId, BookSummary } from '../types';
 
@@ -50,6 +54,12 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
 
   const clearSearch = useCallback(() => setQuery(''), []);
 
+  // Surprise me draws from the current subject's list (not search results), preferring
+  // books not viewed recently. Disabled while that list is loading, failing or empty.
+  const recentIds = useAppSelector(selectRecentIds);
+  const subjectBooks = subjectResult.currentData;
+  const canSurprise = !searching && !subjectResult.isError && (subjectBooks?.length ?? 0) > 0;
+
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -71,6 +81,13 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
 
   const openBook = useCallback((id: BookId) => navigation.navigate('BookDetails', { id }), [navigation]);
 
+  const surprise = useCallback(() => {
+    const book = pickSurpriseBook(subjectBooks ?? NO_BOOKS, recentIds);
+    if (book) {
+      openBook(book.id);
+    }
+  }, [subjectBooks, recentIds, openBook]);
+
   // Stable: favourite state is read inside each FavouriteBookCard, so toggling a heart
   // neither recreates renderItem nor re-renders the other cards.
   const renderItem = useCallback<ListRenderItem<BookSummary>>(
@@ -91,9 +108,10 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
   const listHeader = useMemo(
     () => (
       <View style={styles.header}>
-        <HomeHeader firstName={firstName}>
+        <HomeHeader firstName={firstName} action={<SurpriseButton onPress={surprise} disabled={!canSurprise} />}>
           <SearchBar value={query} onChangeText={setQuery} onClear={clearSearch} />
         </HomeHeader>
+        {searching ? null : <RecentlyViewed onOpen={openBook} pagePadding={theme.spacing.md} />}
         {searching ? (
           <Text style={styles.sectionTitle} accessibilityRole="header" testID="search-results-heading">
             Results for “{debouncedQuery}”
@@ -126,7 +144,22 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
         ) : null}
       </View>
     ),
-    [styles, firstName, query, clearSearch, searching, debouncedQuery, subject, showSkeleton, featured, renderFeatured],
+    [
+      styles,
+      theme.spacing.md,
+      firstName,
+      surprise,
+      canSurprise,
+      query,
+      clearSearch,
+      searching,
+      openBook,
+      debouncedQuery,
+      subject,
+      showSkeleton,
+      featured,
+      renderFeatured,
+    ],
   );
 
   let listEmpty;

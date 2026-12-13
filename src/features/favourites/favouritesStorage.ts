@@ -1,19 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { z } from 'zod';
 
+import { bookSummarySchema } from '../books/bookSummarySchema';
 import type { BookSummary } from '../books/types';
 import { DEFAULT_SHELF, isShelf, type FavouritesState, type Shelf } from './favouritesSlice';
 
 // Favourites aren't secret, so AsyncStorage is fine here. The auth token stays in SecureStore.
 const STORAGE_KEY = 'readlist.favourites.v1';
-
-const bookSummarySchema = z.object({
-  id: z.string().min(1),
-  title: z.string(),
-  author: z.string(),
-  coverId: z.number().optional(),
-  firstPublishYear: z.number().optional(),
-});
 
 const storedFavouritesSchema = z.object({
   byId: z.record(z.string(), bookSummarySchema),
