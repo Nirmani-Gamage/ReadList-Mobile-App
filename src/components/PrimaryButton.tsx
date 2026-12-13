@@ -33,7 +33,7 @@ export function PrimaryButton({ title, onPress, loading = false, disabled = fals
         },
         pressed: { opacity: 0.85 },
         disabled: { opacity: 0.6 },
-        title: { ...theme.typography.heading, color: theme.colors.onPrimary },
+        title: { ...theme.typography.label, color: theme.colors.onPrimary },
       }),
     [theme],
   );

@@ -104,7 +104,7 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
         published: { ...theme.typography.caption, color: theme.colors.textMuted },
         sectionTitle: { ...theme.typography.heading, color: theme.colors.text, marginBottom: theme.spacing.sm },
         description: { ...theme.typography.body, color: theme.colors.text },
-        noDescription: { ...theme.typography.body, color: theme.colors.textMuted, fontStyle: 'italic' },
+        noDescription: { ...theme.typography.bodyItalic, color: theme.colors.textMuted },
       }),
     [theme, wide],
   );

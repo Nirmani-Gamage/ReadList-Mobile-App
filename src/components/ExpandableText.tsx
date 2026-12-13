@@ -24,11 +24,7 @@ export function ExpandableText({ children, numberOfLines = 6, style, testID }: E
       StyleSheet.create({
         measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
         toggle: { minHeight: theme.touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-        toggleText: {
-          ...theme.typography.body,
-          color: theme.colors.primary,
-          fontWeight: theme.typography.heading.fontWeight,
-        },
+        toggleText: { ...theme.typography.label, color: theme.colors.primary },
       }),
     [theme],
   );

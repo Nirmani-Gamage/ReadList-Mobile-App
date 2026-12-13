@@ -1,4 +1,12 @@
-import { buildTheme, darkColors, lightColors, touchTarget } from '../tokens';
+import {
+  buildTheme,
+  darkColors,
+  fontFamilies,
+  lightColors,
+  systemTypography,
+  touchTarget,
+  typography,
+} from '../tokens';
 
 describe('theme tokens', () => {
   it('builds a light theme with lightColors', () => {
@@ -16,6 +24,29 @@ describe('theme tokens', () => {
   it('keeps the touch target at least 44', () => {
     expect(touchTarget).toBeGreaterThanOrEqual(44);
     expect(buildTheme(false).touchTarget).toBeGreaterThanOrEqual(44);
+  });
+
+  it('uses the custom fonts by default and the system font as the fallback', () => {
+    expect(buildTheme(false).typography).toBe(typography);
+    expect(buildTheme(true, false).typography).toBe(systemTypography);
+  });
+
+  it('gives every custom style a single-weight font family and no fontWeight (Android ignores it)', () => {
+    const families: string[] = Object.values(fontFamilies);
+    for (const style of Object.values(typography)) {
+      expect(families).toContain(style.fontFamily);
+      expect(style.fontWeight).toBeUndefined();
+    }
+  });
+
+  it('keeps the same sizes in the system fallback, with weights instead of families', () => {
+    expect(Object.keys(systemTypography).sort()).toEqual(Object.keys(typography).sort());
+    for (const [name, style] of Object.entries(systemTypography)) {
+      const custom = typography[name as keyof typeof typography];
+      expect(style.fontFamily).toBeUndefined();
+      expect(style.fontSize).toBe(custom.fontSize);
+      expect(style.lineHeight).toBe(custom.lineHeight);
+    }
   });
 
   it('gives light and dark palettes exactly the same keys', () => {

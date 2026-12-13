@@ -16,6 +16,7 @@ import { RootNavigator } from './navigation/RootNavigator';
 import type { RootStackParamList } from './navigation/types';
 import { useAppDispatch } from './store/hooks';
 import { store } from './store/store';
+import { loadAppFonts } from './theme/fonts';
 import { useAppTheme } from './theme/useAppTheme';
 
 function AppContent() {
@@ -24,10 +25,11 @@ function AppContent() {
   const dispatch = useAppDispatch();
   const [boot, setBoot] = useState<{ done: boolean; initialUrl: string | null }>({ done: false, initialUrl: null });
 
-  // Restore the session, load favourites and the theme, and read the launch URL in
-  // parallel. The spinner stays up until all finish, so the Favourites tab never
-  // flashes empty and a saved dark theme never flashes light. Until hydrateTheme
-  // runs, the preference is 'system', so the spinner itself follows the phone.
+  // Restore the session, load favourites, the theme and the fonts, and read the launch
+  // URL in parallel. The spinner stays up until all finish, so the Favourites tab never
+  // flashes empty, a saved dark theme never flashes light and text never swaps font.
+  // loadAppFonts never rejects: on failure or timeout the system font is used.
+  // Until hydrateTheme runs, the preference is 'system', so the spinner follows the phone.
   useEffect(() => {
     let active = true;
     let initialUrl: string | null = null;
@@ -35,6 +37,7 @@ function AppContent() {
       dispatch(restoreSession()),
       loadFavourites().then((favourites) => dispatch(hydrateFavourites(favourites))),
       loadThemePreference().then((preference) => dispatch(hydrateTheme(preference))),
+      loadAppFonts(),
       readInitialUrl().then((url) => {
         initialUrl = url;
       }),

@@ -16,7 +16,7 @@ export function TextLink({ title, onPress, testID }: TextLinkProps) {
     () =>
       StyleSheet.create({
         link: { minHeight: theme.touchTarget, alignItems: 'center', justifyContent: 'center' },
-        text: { ...theme.typography.body, color: theme.colors.primary, fontWeight: theme.typography.heading.fontWeight },
+        text: { ...theme.typography.label, color: theme.colors.primary },
       }),
     [theme],
   );

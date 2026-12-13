@@ -36,7 +36,7 @@ function makeStyles(theme: AppTheme) {
     },
     chipSelected: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
     label: { ...theme.typography.body, color: theme.colors.text },
-    labelSelected: { color: theme.colors.onPrimary, fontWeight: theme.typography.heading.fontWeight },
+    labelSelected: { ...theme.typography.label, color: theme.colors.onPrimary },
   });
 }
 
