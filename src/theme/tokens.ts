@@ -53,7 +53,24 @@ export const systemTypography: Typography = {
 export const touchTarget = 48;
 
 /** Fixed component sizes. Covers keep a 2:3 aspect ratio, so only the width is set. */
-export const sizes = { coverSm: 72, coverFeatured: 130 } as const;
+export const sizes = {
+  coverSm: 72,
+  coverFeatured: 130,
+  /** Details hero: cover width and the blurred backdrop height on phones. */
+  coverHero: 150,
+  heroBackdrop: 280,
+  /** Max width of text content on wide screens, so lines stay readable in landscape. */
+  readableWidth: 720,
+} as const;
+
+/** Blur strength for the Details backdrop (React Native Image blurRadius). */
+export const backdropBlur = 24;
+
+/** '#RRGGBB' + alpha (0–1) → '#RRGGBBAA', for gradients that fade a token colour. */
+export function withAlpha(hex: string, alpha: number): string {
+  const byte = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+  return `${hex.slice(0, 7)}${byte.toString(16).padStart(2, '0').toUpperCase()}`;
+}
 
 /** Animation settings for React Native's Animated. */
 export const motion = {
@@ -78,6 +95,8 @@ export type ColorTokens = {
   textMuted: string;
   primary: string;
   onPrimary: string;
+  /** Soft primary tint for non-interactive pills (about 12% primary on background). */
+  primarySoft: string;
   border: string;
   /** Input outlines only: at least 3:1 against background and surface. */
   borderStrong: string;
@@ -95,6 +114,7 @@ export const lightColors: ColorTokens = {
   textMuted: '#6B5A4A',
   primary: '#7A4A2A',
   onPrimary: '#FFFFFF',
+  primarySoft: '#EBE1D6',
   border: '#E3D9C8',
   borderStrong: '#8A7966',
   danger: '#B3261E',
@@ -112,6 +132,7 @@ export const darkColors: ColorTokens = {
   textMuted: '#B8A894',
   primary: '#D2B48C',
   onPrimary: '#2B1D10',
+  primarySoft: '#2C251E',
   border: '#3A322B',
   borderStrong: '#7A6D60',
   danger: '#F2B8B5',
@@ -152,6 +173,7 @@ export type AppTheme = {
   radius: typeof radius;
   typography: Typography;
   touchTarget: number;
+  backdropBlur: number;
   shadow: ShadowTokens;
   sizes: typeof sizes;
   motion: typeof motion;
@@ -166,6 +188,7 @@ export function buildTheme(dark: boolean, customFonts = true): AppTheme {
     radius,
     typography: customFonts ? typography : systemTypography,
     touchTarget,
+    backdropBlur,
     shadow: buildShadows(colors, dark),
     sizes,
     motion,

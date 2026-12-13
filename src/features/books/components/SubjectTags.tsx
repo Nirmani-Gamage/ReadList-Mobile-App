@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../../../theme/useAppTheme';
 
-/** Non-interactive subject chips that wrap onto multiple lines. */
+/** Non-interactive subject pills that wrap onto multiple lines. */
 export function SubjectTags({ subjects }: { subjects: string[] }) {
   const theme = useAppTheme();
 
@@ -11,15 +11,14 @@ export function SubjectTags({ subjects }: { subjects: string[] }) {
     () =>
       StyleSheet.create({
         row: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+        // Soft tinted pills, no border: they are labels, not buttons.
         tag: {
-          paddingHorizontal: theme.spacing.sm,
-          paddingVertical: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.xs + theme.spacing.xs / 2,
           borderRadius: theme.radius.pill,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.colors.primarySoft,
         },
-        label: { ...theme.typography.caption, color: theme.colors.textMuted },
+        label: { ...theme.typography.caption, color: theme.colors.primary },
       }),
     [theme],
   );

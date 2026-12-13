@@ -6,14 +6,15 @@ import { ExpandableText } from '../../../components/ExpandableText';
 import { FavouriteButton } from '../../../components/FavouriteButton';
 import { HeaderActions } from '../../../components/HeaderActions';
 import { IconButton } from '../../../components/IconButton';
-import { ErrorState, LoadingState } from '../../../components/ScreenState';
+import { ErrorState } from '../../../components/ScreenState';
 import type { FavouritesScreenProps, HomeScreenProps } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { selectIsFavourite, toggleFavourite } from '../../favourites/favouritesSlice';
 import { shareBook } from '../../share/shareBook';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
-import { BookCover } from '../components/BookCover';
+import { BookHero } from '../components/BookHero';
+import { DetailsSkeleton } from '../components/DetailsSkeleton';
 import { SubjectTags } from '../components/SubjectTags';
 import { detailsToSummary, UNKNOWN_AUTHOR } from '../mappers';
 import { isValidBookId } from '../types';
@@ -90,23 +91,36 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
   }, [navigation, valid, isFavourite, onToggleFavourite, onShare, title, canToggleFavourite]);
 
   const wide = width >= WIDE_BREAKPOINT;
-  const coverWidth = wide ? Math.min(width * 0.32, theme.spacing.xl * 10) : Math.min(width * 0.55, theme.spacing.xl * 8);
+  // Capped so the hero still fits a landscape phone screen.
+  const wideCoverWidth = Math.min(width * 0.22, theme.sizes.coverHero + theme.spacing.xl);
 
   const styles = useMemo(
     () =>
       StyleSheet.create({
         scroll: { flex: 1, backgroundColor: theme.colors.background },
-        content: { padding: theme.spacing.lg, gap: theme.spacing.lg },
-        header: { flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-start' : 'center', gap: theme.spacing.lg },
-        info: { flex: wide ? 1 : undefined, alignSelf: wide ? 'auto' : 'stretch', gap: theme.spacing.sm },
-        title: { ...theme.typography.title, color: theme.colors.text },
-        author: { ...theme.typography.body, color: theme.colors.textMuted },
-        published: { ...theme.typography.caption, color: theme.colors.textMuted },
-        sectionTitle: { ...theme.typography.heading, color: theme.colors.text, marginBottom: theme.spacing.sm },
+        content: { paddingBottom: theme.spacing.xl },
+        body: {
+          width: '100%',
+          maxWidth: theme.sizes.readableWidth,
+          alignSelf: 'center',
+          paddingHorizontal: theme.spacing.lg,
+          paddingTop: theme.spacing.lg,
+          gap: theme.spacing.xl,
+        },
+        section: { gap: theme.spacing.md },
+        sectionTitle: { ...theme.typography.heading, color: theme.colors.text },
+        card: {
+          padding: theme.spacing.lg,
+          borderRadius: theme.radius.lg,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surfaceRaised,
+          ...theme.shadow.sm,
+        },
         description: { ...theme.typography.body, color: theme.colors.text },
         noDescription: { ...theme.typography.bodyItalic, color: theme.colors.textMuted },
       }),
-    [theme, wide],
+    [theme],
   );
 
   if (!valid) {
@@ -122,7 +136,7 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
   }
 
   if (!data) {
-    return <LoadingState />;
+    return <DetailsSkeleton />;
   }
 
   let authorName = UNKNOWN_AUTHOR;
@@ -134,31 +148,44 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="book-details">
-      <View style={styles.header}>
-        <BookCover coverId={data.coverId} width={coverWidth} size="L" testID="book-details-cover" />
-        <View style={styles.info}>
-          <Text style={styles.title} accessibilityRole="header" testID="book-details-title">
-            {data.title}
-          </Text>
-          <Text style={styles.author} accessibilityLabel={author.isLoading ? 'Loading author' : `By ${authorName}`}>
-            {authorName}
-          </Text>
-          {data.firstPublishDate ? <Text style={styles.published}>First published {data.firstPublishDate}</Text> : null}
-          <SubjectTags subjects={data.subjects} />
-        </View>
-      </View>
+      <BookHero
+        coverId={data.coverId}
+        title={data.title}
+        authorName={authorName}
+        authorAccessibilityLabel={author.isLoading ? 'Loading author' : `By ${authorName}`}
+        firstPublishDate={data.firstPublishDate}
+        subjects={data.subjects}
+        wide={wide}
+        wideCoverWidth={wideCoverWidth}
+      />
 
-      <View>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          About this book
-        </Text>
-        {data.description ? (
-          <ExpandableText style={styles.description} testID="book-details-description">
-            {data.description}
-          </ExpandableText>
-        ) : (
-          <Text style={styles.noDescription}>No description available.</Text>
-        )}
+      <View style={styles.body}>
+        {/* On wide screens the subjects sit in the hero, next to the cover. */}
+        {!wide && data.subjects.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Subjects
+            </Text>
+            <SubjectTags subjects={data.subjects} />
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            About this book
+          </Text>
+          <View style={styles.card}>
+            {data.description ? (
+              <ExpandableText style={styles.description} testID="book-details-description">
+                {data.description}
+              </ExpandableText>
+            ) : (
+              <Text style={styles.noDescription}>No description available.</Text>
+            )}
+          </View>
+        </View>
+
+        {/* Step F-3: the "More by this author" row goes here, after the description. */}
       </View>
     </ScrollView>
   );

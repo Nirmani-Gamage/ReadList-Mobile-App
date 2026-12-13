@@ -6,6 +6,7 @@ import {
   systemTypography,
   touchTarget,
   typography,
+  withAlpha,
 } from '../tokens';
 
 describe('theme tokens', () => {
@@ -91,5 +92,26 @@ describe('cards and shadows', () => {
     expect(dark.sm.elevation).toBeLessThan(light.sm.elevation ?? 0);
     expect(dark.md.elevation).toBeLessThan(light.md.elevation ?? 0);
     expect(darkColors.surfaceRaised).not.toBe(darkColors.surface);
+  });
+});
+
+describe('withAlpha and soft tints', () => {
+  it('appends a two-digit alpha to a token colour', () => {
+    expect(withAlpha('#FAF6EE', 0)).toBe('#FAF6EE00');
+    expect(withAlpha('#FAF6EE', 1)).toBe('#FAF6EEFF');
+    expect(withAlpha('#15120F', 0.5)).toBe('#15120F80');
+  });
+
+  it('clamps alpha into 0–1', () => {
+    expect(withAlpha('#000000', -1)).toBe('#00000000');
+    expect(withAlpha('#000000', 2)).toBe('#000000FF');
+  });
+
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ])('keeps primary text readable on primarySoft in the %s palette (AA 4.5:1)', (_name, colors) => {
+    expect(contrast(colors.primary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.text, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
   });
 });

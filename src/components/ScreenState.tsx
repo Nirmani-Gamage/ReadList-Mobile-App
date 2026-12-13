@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { type ReactNode, useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { AppTheme } from '../theme/tokens';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -34,15 +34,6 @@ function StateContainer({ children, testID }: { children: ReactNode; testID?: st
     <View style={styles.container} testID={testID}>
       {children}
     </View>
-  );
-}
-
-export function LoadingState() {
-  const { theme } = useStateStyles();
-  return (
-    <StateContainer testID="loading-state">
-      <ActivityIndicator size="large" color={theme.colors.primary} accessibilityLabel="Loading" />
-    </StateContainer>
   );
 }
 
