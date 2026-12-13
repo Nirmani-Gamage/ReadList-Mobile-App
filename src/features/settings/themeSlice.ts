@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const;
+const THEME_PREFERENCES = ['system', 'light', 'dark'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
 /** 'system' follows the phone's light/dark setting until the user picks one. */

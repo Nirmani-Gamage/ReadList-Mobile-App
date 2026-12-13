@@ -49,7 +49,8 @@ export const authApi = createApi({
       query: (credentials) => ({
         url: '/auth/login',
         method: 'POST',
-        body: { ...credentials, expiresInMins: 60 },
+        // 24 h, so a session doesn't expire in the middle of a demo.
+        body: { ...credentials, expiresInMins: 1440 },
       }),
     }),
     me: builder.query<AuthUser, void>({

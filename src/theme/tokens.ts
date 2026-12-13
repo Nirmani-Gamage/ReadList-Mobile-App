@@ -28,11 +28,13 @@ export type ColorTokens = {
   primary: string;
   onPrimary: string;
   border: string;
+  /** Input outlines only: at least 3:1 against background and surface. */
+  borderStrong: string;
   danger: string;
   favourite: string;
 };
 
-// Contrast (WCAG): text/background 14.6:1, onPrimary/primary 7.4:1.
+// Contrast (WCAG): text/background 14.6:1, onPrimary/primary 7.4:1, borderStrong/background 3.9:1.
 export const lightColors: ColorTokens = {
   background: '#FAF6EE',
   surface: '#FFFDF8',
@@ -41,11 +43,12 @@ export const lightColors: ColorTokens = {
   primary: '#7A4A2A',
   onPrimary: '#FFFFFF',
   border: '#E3D9C8',
+  borderStrong: '#8A7966',
   danger: '#B3261E',
   favourite: '#B4441C',
 };
 
-// Contrast (WCAG): text/background 15.9:1, onPrimary/primary 8.3:1.
+// Contrast (WCAG): text/background 15.9:1, onPrimary/primary 8.3:1, borderStrong/background 3.7:1.
 export const darkColors: ColorTokens = {
   background: '#15120F',
   surface: '#211C18',
@@ -54,6 +57,7 @@ export const darkColors: ColorTokens = {
   primary: '#D2B48C',
   onPrimary: '#2B1D10',
   border: '#3A322B',
+  borderStrong: '#7A6D60',
   danger: '#F2B8B5',
   favourite: '#F0A04B',
 };

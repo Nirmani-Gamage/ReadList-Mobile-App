@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import type { AppTheme } from '../../../theme/tokens';
 import { useAppTheme } from '../../../theme/useAppTheme';
 
-export const SUBJECTS = [
+const SUBJECTS = [
   { slug: 'fiction', label: 'Fiction' },
   { slug: 'fantasy', label: 'Fantasy' },
   { slug: 'science_fiction', label: 'Science Fiction' },

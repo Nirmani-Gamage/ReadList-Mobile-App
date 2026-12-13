@@ -1,6 +1,6 @@
 /** Raw Open Library response shapes. Only the mappers and the API layer import these. */
 
-export type RawAuthor = {
+type RawAuthor = {
   key?: string;
   name?: string;
 };
@@ -20,12 +20,12 @@ export type RawSubjectResponse = {
   works: RawSubjectWork[];
 };
 
-export type RawTextValue = {
+type RawTextValue = {
   type?: string;
   value: string;
 };
 
-export type RawWorkAuthorRole = {
+type RawWorkAuthorRole = {
   author?: { key?: string };
 };
 

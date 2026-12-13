@@ -11,7 +11,7 @@ export type ShareableBook = {
 
 export type ShareOutcome = 'shared' | 'dismissed' | 'failed';
 
-export function buildShareMessage(book: ShareableBook, url: string): string {
+function buildShareMessage(book: ShareableBook, url: string): string {
   return `"${book.title}" by ${book.author} on ReadList: ${url}`;
 }
 
