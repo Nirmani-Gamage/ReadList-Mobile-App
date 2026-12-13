@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FavouriteButton } from '../../../components/FavouriteButton';
@@ -13,6 +13,8 @@ type BookCardProps = {
   onPress: () => void;
   isFavourite?: boolean;
   onToggleFavourite?: () => void;
+  /** Extra info under the author and year, e.g. the shelf badge on the Favourites tab. */
+  footer?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -36,9 +38,8 @@ function makeStyles(theme: AppTheme) {
     info: { flex: 1, gap: theme.spacing.xs },
     title: { ...theme.typography.heading, color: theme.colors.text },
     author: { ...theme.typography.body, color: theme.colors.textMuted },
+    meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
     yearPill: {
-      alignSelf: 'flex-start',
-      marginTop: theme.spacing.xs,
       paddingHorizontal: theme.spacing.sm,
       paddingVertical: theme.spacing.xs / 2,
       borderRadius: theme.radius.pill,
@@ -51,7 +52,7 @@ function makeStyles(theme: AppTheme) {
   });
 }
 
-function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavourite, style }: BookCardProps) {
+function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavourite, footer, style }: BookCardProps) {
   const theme = useAppTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { scale, onPressIn, onPressOut } = usePressScale();
@@ -82,11 +83,16 @@ function BookCardComponent({ book, onPress, isFavourite = false, onToggleFavouri
           <Text style={styles.author} numberOfLines={1}>
             {book.author}
           </Text>
-          {book.firstPublishYear ? (
-            <View style={styles.yearPill}>
-              <Text style={styles.year} accessibilityLabel={`First published ${book.firstPublishYear}`}>
-                {book.firstPublishYear}
-              </Text>
+          {book.firstPublishYear || footer ? (
+            <View style={styles.meta}>
+              {book.firstPublishYear ? (
+                <View style={styles.yearPill}>
+                  <Text style={styles.year} accessibilityLabel={`First published ${book.firstPublishYear}`}>
+                    {book.firstPublishYear}
+                  </Text>
+                </View>
+              ) : null}
+              {footer}
             </View>
           ) : null}
         </View>

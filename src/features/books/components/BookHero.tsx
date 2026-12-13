@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { withAlpha, type AppTheme } from '../../../theme/tokens';
@@ -23,6 +23,8 @@ type BookHeroProps = {
   wide: boolean;
   /** Cover width for the wide layout. */
   wideCoverWidth: number;
+  /** Shown under the author and year (the reading-shelf selector). */
+  actions?: ReactNode;
 };
 
 /** Phones: backdrop gradient fades to transparent at the top, so the blurred cover shows. */
@@ -51,6 +53,7 @@ export function BookHero({
   subjects,
   wide,
   wideCoverWidth,
+  actions,
 }: BookHeroProps) {
   const theme = useAppTheme();
   const backdropUri = coverUrl(coverId, 'M');
@@ -146,7 +149,7 @@ export function BookHero({
             </View>
           ) : null}
 
-          {/* Step F-2: the shelf selector goes here, under the author and year. */}
+          {actions}
 
           {wide ? (
             <View style={styles.subjects}>

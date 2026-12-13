@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { z } from 'zod';
 
 import type { BookSummary } from '../books/types';
-import type { FavouritesState } from './favouritesSlice';
+import { DEFAULT_SHELF, isShelf, type FavouritesState, type Shelf } from './favouritesSlice';
 
 // Favourites aren't secret, so AsyncStorage is fine here. The auth token stays in SecureStore.
 const STORAGE_KEY = 'readlist.favourites.v1';
@@ -18,24 +18,34 @@ const bookSummarySchema = z.object({
 const storedFavouritesSchema = z.object({
   byId: z.record(z.string(), bookSummarySchema),
   order: z.array(z.string()),
+  // Optional: data saved before shelves existed has no shelfById. Values are checked in
+  // normalise, so one unknown shelf doesn't throw away the whole list.
+  shelfById: z.record(z.string(), z.unknown()).optional(),
 });
 
 function emptyState(): FavouritesState {
-  return { byId: {}, order: [] };
+  return { byId: {}, order: [], shelfById: {} };
 }
 
-/** Keeps byId and order consistent: no orphan or duplicate ids, nothing hidden outside order. */
+/**
+ * Keeps the state consistent: no orphan or duplicate ids, nothing hidden outside order,
+ * a valid shelf for every favourite ('want' when missing or unknown) and no shelf
+ * entries for books that aren't favourites.
+ */
 function normalise(stored: z.infer<typeof storedFavouritesSchema>): FavouritesState {
   const byId: Record<string, BookSummary> = {};
   const order: string[] = [];
+  const shelfById: Record<string, Shelf> = {};
   for (const id of stored.order) {
     const book = stored.byId[id];
     if (book && book.id === id && !byId[id]) {
       byId[id] = book;
       order.push(id);
+      const shelf = stored.shelfById?.[id];
+      shelfById[id] = isShelf(shelf) ? shelf : DEFAULT_SHELF;
     }
   }
-  return { byId, order };
+  return { byId, order, shelfById };
 }
 
 export async function saveFavourites(state: FavouritesState): Promise<void> {

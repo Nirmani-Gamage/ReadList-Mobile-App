@@ -2,7 +2,7 @@ import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
 
 import { authApi } from '../features/auth/authApi';
 import { saveToken } from '../features/auth/secureToken';
-import { removeFavourite, toggleFavourite } from '../features/favourites/favouritesSlice';
+import { removeFavourite, setShelf, toggleFavourite } from '../features/favourites/favouritesSlice';
 import { saveFavourites } from '../features/favourites/favouritesStorage';
 import { setThemePreference, toggleDarkMode } from '../features/settings/themeSlice';
 import { saveThemePreference } from '../features/settings/themeStorage';
@@ -23,7 +23,7 @@ startAppListening({
 // Persist favourites after every change. hydrateFavourites is deliberately not
 // matched, so loading from disk never triggers a write back.
 startAppListening({
-  matcher: isAnyOf(toggleFavourite, removeFavourite),
+  matcher: isAnyOf(toggleFavourite, removeFavourite, setShelf),
   effect: async (_action, listenerApi) => {
     await saveFavourites(listenerApi.getState().favourites);
   },

@@ -10,7 +10,8 @@ import { ErrorState } from '../../../components/ScreenState';
 import type { FavouritesScreenProps, HomeScreenProps } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
-import { selectIsFavourite, toggleFavourite } from '../../favourites/favouritesSlice';
+import { ShelfSelector } from '../../favourites/components/ShelfSelector';
+import { selectIsFavourite, selectShelf, setShelf, toggleFavourite, type Shelf } from '../../favourites/favouritesSlice';
 import { shareBook } from '../../share/shareBook';
 import { useGetAuthorNameQuery, useGetBookByIdQuery } from '../booksApi';
 import { BookHero } from '../components/BookHero';
@@ -48,6 +49,7 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
   const dispatch = useAppDispatch();
   // data.id can differ from the route id when Open Library redirected a merged work.
   const isFavourite = useAppSelector((state) => selectIsFavourite(state, data?.id ?? id));
+  const shelf = useAppSelector((state) => selectShelf(state, data?.id ?? id));
   // Wait for the author too, so the saved favourite has the real author name.
   const canToggleFavourite = Boolean(data) && !author.isLoading;
   const authorData = author.data;
@@ -57,6 +59,16 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
       dispatch(toggleFavourite(detailsToSummary(data, authorData ?? UNKNOWN_AUTHOR)));
     }
   }, [dispatch, data, authorData]);
+
+  // Same summary as the heart, so choosing a shelf also saves the book as a favourite.
+  const onSelectShelf = useCallback(
+    (nextShelf: Shelf) => {
+      if (data) {
+        dispatch(setShelf({ book: detailsToSummary(data, authorData ?? UNKNOWN_AUTHOR), shelf: nextShelf }));
+      }
+    },
+    [dispatch, data, authorData],
+  );
 
   const onShare = useCallback(() => {
     if (data) {
@@ -157,6 +169,14 @@ export function BookDetailsScreen({ route, navigation }: BookDetailsScreenProps)
         subjects={data.subjects}
         wide={wide}
         wideCoverWidth={wideCoverWidth}
+        actions={
+          <ShelfSelector
+            current={shelf}
+            onSelect={onSelectShelf}
+            disabled={!canToggleFavourite}
+            align={wide ? 'start' : 'center'}
+          />
+        }
       />
 
       <View style={styles.body}>
