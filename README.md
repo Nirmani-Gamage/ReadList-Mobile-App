@@ -308,7 +308,20 @@ Code is grouped **by feature** (`auth`, `books`, `favourites`, `recent`, `settin
 
 ## Key decisions
 
-<!-- REWRITE IN MY OWN WORDS -->
+1. RTK Query for API Calls
+I chose RTK Query to handle API requests instead of using Redux Thunks. It provides built-in loading and error states, caching, and refetching, which makes API handling easier. It also helps avoid writing extra code for managing API request states.
+
+2. SecureStore and AsyncStorage
+I used Expo SecureStore to store the authentication token because it contains sensitive information and needs secure storage (it is encrypted with the iOS Keychain / Android Keystore). I used AsyncStorage for non-sensitive data such as favourites, reading shelves, recently viewed books, and theme preferences. This separation improves the security of the application.
+
+3. Feature-Based Folder Structure
+I organized the project using a feature-based folder structure, such as auth, books, favourites, recent, settings, and share. This keeps related files together and makes the project easier to maintain, understand, and extend. I also used Redux listener middleware to handle storage operations because reducers should remain pure.
+
+4. Deep Linking
+I implemented deep linking to allow users to open a specific book directly using a URL. The scheme readlist is registered in app.json, and the linking config maps readlist://book/<id> to the Book Details screen. The Details screen only receives the id and loads the book itself. I also handled invalid book IDs, cold starts, and links opened while logged out. At first, links opened the Home screen instead of the book in Expo Go. I added temporary logging and saw that the link arrived as exp://…/--/book/<id>, which didn't match the readlist:// prefix, so I fixed it by also accepting the Expo Go prefix during development.
+
+5. Debounced Search
+I implemented debounced search with a 400 ms delay and a minimum of two characters before making an API request. This prevents unnecessary API calls while users are typing and improves the search experience. I also tested the debounce logic using fake timers.
 
 - **RTK Query instead of thunks**
   - Server data comes from `createApi` (`authApi.ts`, `booksApi.ts`).
