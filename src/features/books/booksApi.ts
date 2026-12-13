@@ -1,8 +1,11 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-import { mapSubjectWork, mapWork, UNKNOWN_AUTHOR, workKeyToId } from './mappers';
-import type { RawAuthorDetails, RawSubjectResponse, RawWork } from './openLibraryTypes';
+import { mapSearchResponse, mapSubjectWork, mapWork, UNKNOWN_AUTHOR, workKeyToId } from './mappers';
+import type { RawAuthorDetails, RawSearchResponse, RawSubjectResponse, RawWork } from './openLibraryTypes';
 import type { BookDetails, BookId, BookSummary } from './types';
+
+const SEARCH_FIELDS = 'key,title,author_name,cover_i,first_publish_year';
+const SEARCH_LIMIT = 20;
 
 export const booksApi = createApi({
   reducerPath: 'booksApi',
@@ -11,6 +14,14 @@ export const booksApi = createApi({
     getBooksBySubject: builder.query<BookSummary[], string>({
       query: (subject) => ({ url: `/subjects/${encodeURIComponent(subject)}.json`, params: { limit: 20 } }),
       transformResponse: (response: RawSubjectResponse) => response.works.map(mapSubjectWork),
+    }),
+    searchBooks: builder.query<BookSummary[], string>({
+      // fetchBaseQuery URL-encodes params, so the query text is sent safely.
+      query: (text) => ({
+        url: '/search.json',
+        params: { q: text, fields: SEARCH_FIELDS, limit: SEARCH_LIMIT },
+      }),
+      transformResponse: (response: RawSearchResponse) => mapSearchResponse(response),
     }),
     getBookById: builder.query<BookDetails, BookId>({
       // queryFn instead of query + transformResponse so a merged work's redirect
@@ -40,4 +51,5 @@ export const booksApi = createApi({
   }),
 });
 
-export const { useGetBooksBySubjectQuery, useGetBookByIdQuery, useGetAuthorNameQuery } = booksApi;
+export const { useGetBooksBySubjectQuery, useSearchBooksQuery, useGetBookByIdQuery, useGetAuthorNameQuery } =
+  booksApi;

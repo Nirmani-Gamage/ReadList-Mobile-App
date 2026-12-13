@@ -10,11 +10,20 @@ type IconButtonProps = {
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
+  /** 'plain' drops the outline, e.g. for a button inside an input. */
+  variant?: 'outlined' | 'plain';
   testID?: string;
 };
 
 /** Round, outlined Feather icon button with a touchTarget-sized hit area. */
-export function IconButton({ icon, accessibilityLabel, onPress, disabled = false, testID }: IconButtonProps) {
+export function IconButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  disabled = false,
+  variant = 'outlined',
+  testID,
+}: IconButtonProps) {
   const theme = useAppTheme();
 
   const styles = useMemo(
@@ -29,6 +38,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, disabled = false
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: theme.colors.border,
         },
+        plain: { borderWidth: 0 },
         pressed: { opacity: 0.7 },
         disabled: { opacity: 0.4 },
       }),
@@ -43,7 +53,12 @@ export function IconButton({ icon, accessibilityLabel, onPress, disabled = false
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.button,
+        variant === 'plain' && styles.plain,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
       testID={testID}
     >
       <Feather name={icon} size={theme.typography.heading.fontSize + theme.spacing.xs} color={theme.colors.text} />

@@ -2,12 +2,15 @@ import {
   authorKeyToId,
   cleanDescription,
   detailsToSummary,
+  isMappableSearchDoc,
+  mapSearchDoc,
+  mapSearchResponse,
   mapSubjectWork,
   mapWork,
   parseFirstYear,
   workKeyToId,
 } from '../mappers';
-import type { RawSubjectWork, RawWork } from '../openLibraryTypes';
+import type { RawSearchDoc, RawSubjectWork, RawWork } from '../openLibraryTypes';
 import { coverUrl, isValidBookId } from '../types';
 
 describe('workKeyToId', () => {
@@ -217,5 +220,80 @@ describe('detailsToSummary', () => {
       coverId: 14348537,
       firstPublishYear: 1853,
     });
+  });
+});
+
+describe('mapSearchDoc', () => {
+  it('maps a full search doc', () => {
+    expect(
+      mapSearchDoc({
+        key: '/works/OL893414W',
+        title: 'Dune',
+        author_name: ['Frank Herbert'],
+        cover_i: 11481354,
+        first_publish_year: 1965,
+      }),
+    ).toEqual({ id: 'OL893414W', title: 'Dune', author: 'Frank Herbert', coverId: 11481354, firstPublishYear: 1965 });
+  });
+
+  it('falls back when author, cover and year are missing', () => {
+    expect(mapSearchDoc({ key: '/works/OL1W', title: 'Anonymous' })).toEqual({
+      id: 'OL1W',
+      title: 'Anonymous',
+      author: 'Unknown author',
+      coverId: undefined,
+      firstPublishYear: undefined,
+    });
+  });
+
+  it('uses the first non-blank author and trims the title', () => {
+    const book = mapSearchDoc({ key: '/works/OL2W', title: '  Emma ', author_name: [' ', 'Jane Austen'] });
+    expect(book.author).toBe('Jane Austen');
+    expect(book.title).toBe('Emma');
+  });
+
+  it.each([0, -1, null])('treats cover_i %p as no cover', (cover) => {
+    expect(mapSearchDoc({ key: '/works/OL3W', title: 'X', cover_i: cover }).coverId).toBeUndefined();
+  });
+
+  it('treats a null year as missing', () => {
+    expect(mapSearchDoc({ key: '/works/OL4W', title: 'X', first_publish_year: null }).firstPublishYear).toBeUndefined();
+  });
+});
+
+describe('isMappableSearchDoc', () => {
+  it('accepts a work with a title', () => {
+    expect(isMappableSearchDoc({ key: '/works/OL893414W', title: 'Dune' })).toBe(true);
+  });
+
+  it.each<[string, RawSearchDoc]>([
+    ['an edition key', { key: '/books/OL123M', title: 'Dune' }],
+    ['an author key', { key: '/authors/OL79034A', title: 'Frank Herbert' }],
+    ['a bare id', { key: 'OL893414W', title: 'Dune' }],
+    ['a missing key', { title: 'Dune' }],
+    ['a missing title', { key: '/works/OL893414W' }],
+    ['a blank title', { key: '/works/OL893414W', title: '   ' }],
+  ])('rejects %s', (_label, doc) => {
+    expect(isMappableSearchDoc(doc)).toBe(false);
+  });
+});
+
+describe('mapSearchResponse', () => {
+  it('skips unusable docs, keeps order and drops duplicate ids', () => {
+    const books = mapSearchResponse({
+      docs: [
+        { key: '/works/OL1W', title: 'First' },
+        { key: '/books/OL9M', title: 'An edition' },
+        { key: '/works/OL2W' },
+        { key: '/works/OL3W', title: 'Third' },
+        { key: '/works/OL1W', title: 'First again' },
+      ],
+    });
+    expect(books.map((book) => book.id)).toEqual(['OL1W', 'OL3W']);
+    expect(books[0].title).toBe('First');
+  });
+
+  it('returns an empty list when docs is missing', () => {
+    expect(mapSearchResponse({})).toEqual([]);
   });
 });

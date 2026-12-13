@@ -1,21 +1,26 @@
+import { skipToken } from '@reduxjs/toolkit/query';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState } from '../../../components/ScreenState';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useListColumns } from '../../../hooks/useListColumns';
 import type { HomeScreenProps } from '../../../navigation/types';
 import { useAppSelector } from '../../../store/hooks';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { FavouriteBookCard } from '../../favourites/components/FavouriteBookCard';
-import { useGetBooksBySubjectQuery } from '../booksApi';
+import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../booksApi';
 import { FeaturedBookCard } from '../components/FeaturedBookCard';
 import { CardListSkeleton, FeaturedSkeleton } from '../components/HomeSkeleton';
 import { HomeHeader } from '../components/HomeHeader';
+import { SearchBar } from '../components/SearchBar';
 import { getSubjectLabel, SubjectChips, type SubjectSlug } from '../components/SubjectChips';
 import type { BookId, BookSummary } from '../types';
 
 const FEATURED_COUNT = 5;
+const SEARCH_DEBOUNCE_MS = 400;
+const MIN_SEARCH_LENGTH = 2;
 const NO_BOOKS: BookSummary[] = [];
 
 export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
@@ -25,14 +30,25 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
   const [subject, setSubject] = useState<SubjectSlug>('fiction');
   const firstName = useAppSelector((state) => state.auth.user?.firstName);
 
-  // currentData is only set for the *current* subject, so a new chip never shows the old list.
-  const { currentData, isFetching, isError, refetch } = useGetBooksBySubjectQuery(subject);
+  const [query, setQuery] = useState('');
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(trimmedQuery, SEARCH_DEBOUNCE_MS);
+  // Both must qualify: clearing the box returns to Home at once instead of after the debounce.
+  const searching = trimmedQuery.length >= MIN_SEARCH_LENGTH && debouncedQuery.length >= MIN_SEARCH_LENGTH;
+
+  // currentData is only set for the *current* argument, so a new chip or a new search
+  // never flashes the previous results. The subject list stays cached while searching.
+  const subjectResult = useGetBooksBySubjectQuery(subject);
+  const searchResult = useSearchBooksQuery(searching ? debouncedQuery : skipToken);
+  const { currentData, isFetching, isError, refetch } = searching ? searchResult : subjectResult;
 
   const showError = isError && !isFetching;
   const showSkeleton = !showError && !currentData;
   const books = showError ? NO_BOOKS : (currentData ?? NO_BOOKS);
-  // Featured is a slice of the same query result: no extra request.
-  const featured = useMemo(() => books.slice(0, FEATURED_COUNT), [books]);
+  // Featured is a slice of the same subject result: no extra request. Hidden while searching.
+  const featured = useMemo(() => (searching ? NO_BOOKS : books.slice(0, FEATURED_COUNT)), [books, searching]);
+
+  const clearSearch = useCallback(() => setQuery(''), []);
 
   const styles = useMemo(
     () =>
@@ -75,9 +91,17 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
   const listHeader = useMemo(
     () => (
       <View style={styles.header}>
-        <HomeHeader firstName={firstName} />
-        <SubjectChips selected={subject} onSelect={setSubject} style={styles.bleed} />
-        {showSkeleton ? <FeaturedSkeleton /> : null}
+        <HomeHeader firstName={firstName}>
+          <SearchBar value={query} onChangeText={setQuery} onClear={clearSearch} />
+        </HomeHeader>
+        {searching ? (
+          <Text style={styles.sectionTitle} accessibilityRole="header" testID="search-results-heading">
+            Results for “{debouncedQuery}”
+          </Text>
+        ) : (
+          <SubjectChips selected={subject} onSelect={setSubject} style={styles.bleed} />
+        )}
+        {showSkeleton && !searching ? <FeaturedSkeleton /> : null}
         {featured.length > 0 ? (
           <>
             <View style={styles.section}>
@@ -102,7 +126,7 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
         ) : null}
       </View>
     ),
-    [styles, firstName, subject, showSkeleton, featured, renderFeatured],
+    [styles, firstName, query, clearSearch, searching, debouncedQuery, subject, showSkeleton, featured, renderFeatured],
   );
 
   let listEmpty;
@@ -110,6 +134,8 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
     listEmpty = <ErrorState onRetry={onRetry} />;
   } else if (showSkeleton) {
     listEmpty = <CardListSkeleton />;
+  } else if (searching) {
+    listEmpty = <EmptyState icon="search" message={`No books match “${debouncedQuery}”`} />;
   } else {
     listEmpty = <EmptyState icon="search" message="No books found for this subject." />;
   }
@@ -126,9 +152,12 @@ export function BookListScreen({ navigation }: HomeScreenProps<'BookList'>) {
         ListEmptyComponent={listEmpty}
         contentContainerStyle={contentContainerStyle}
         columnWrapperStyle={columnWrapperStyle}
+        // Taps reach results and the clear button while the keyboard is open.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
-            // Only a pull-to-refresh of a list that is already showing; first loads use the skeleton.
+            // Refreshes whichever list is showing (search results or the subject); first loads use the skeleton.
             refreshing={isFetching && currentData !== undefined}
             onRefresh={onRetry}
             tintColor={theme.colors.primary}

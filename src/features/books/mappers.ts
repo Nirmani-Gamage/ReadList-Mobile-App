@@ -1,4 +1,4 @@
-import type { RawSubjectWork, RawWork } from './openLibraryTypes';
+import type { RawSearchDoc, RawSearchResponse, RawSubjectWork, RawWork } from './openLibraryTypes';
 import type { BookDetails, BookId, BookSummary } from './types';
 
 export const UNKNOWN_AUTHOR = 'Unknown author';
@@ -22,6 +22,42 @@ export function mapSubjectWork(raw: RawSubjectWork): BookSummary {
     coverId: raw.cover_id ?? undefined,
     firstPublishYear: raw.first_publish_year ?? undefined,
   };
+}
+
+const WORK_KEY = /^\/works\/[^/\s]+$/;
+
+/** A search doc we can show and open: a /works/ key and a non-empty title. */
+export type MappableSearchDoc = RawSearchDoc & { key: string; title: string };
+
+export function isMappableSearchDoc(doc: RawSearchDoc): doc is MappableSearchDoc {
+  return typeof doc.key === 'string' && WORK_KEY.test(doc.key) && Boolean(doc.title?.trim());
+}
+
+export function mapSearchDoc(doc: MappableSearchDoc): BookSummary {
+  return {
+    id: workKeyToId(doc.key),
+    title: doc.title.trim(),
+    author: doc.author_name?.find((name) => name.trim())?.trim() || UNKNOWN_AUTHOR,
+    coverId: doc.cover_i && doc.cover_i > 0 ? doc.cover_i : undefined,
+    firstPublishYear: doc.first_publish_year ?? undefined,
+  };
+}
+
+/** Keeps only openable works (see isMappableSearchDoc), maps them, and drops duplicate ids. */
+export function mapSearchResponse(response: RawSearchResponse): BookSummary[] {
+  const seen = new Set<BookId>();
+  const books: BookSummary[] = [];
+  for (const doc of response.docs ?? []) {
+    if (!isMappableSearchDoc(doc)) {
+      continue;
+    }
+    const book = mapSearchDoc(doc);
+    if (!seen.has(book.id)) {
+      seen.add(book.id);
+      books.push(book);
+    }
+  }
+  return books;
 }
 
 /**

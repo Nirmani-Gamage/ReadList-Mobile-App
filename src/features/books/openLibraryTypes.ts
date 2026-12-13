@@ -49,3 +49,18 @@ export type RawAuthorDetails = {
   name?: string;
   personal_name?: string;
 };
+
+/** One result of /search.json, limited by `fields=key,title,author_name,cover_i,first_publish_year`. */
+export type RawSearchDoc = {
+  key?: string;
+  title?: string;
+  author_name?: string[];
+  /** Missing, or 0 / -1, when there is no cover. */
+  cover_i?: number | null;
+  first_publish_year?: number | null;
+};
+
+export type RawSearchResponse = {
+  numFound?: number;
+  docs?: RawSearchDoc[];
+};
