@@ -74,3 +74,22 @@ describe.each([
     expect(contrast(colors.borderStrong, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('cards and shadows', () => {
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ])('keeps card text readable on surfaceRaised in the %s palette (AA 4.5:1)', (_name, colors) => {
+    for (const color of [colors.text, colors.textMuted, colors.primary]) {
+      expect(contrast(color, colors.surfaceRaised)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('uses a subtler shadow in dark mode, where the raised surface separates cards', () => {
+    const light = buildTheme(false).shadow;
+    const dark = buildTheme(true).shadow;
+    expect(dark.sm.elevation).toBeLessThan(light.sm.elevation ?? 0);
+    expect(dark.md.elevation).toBeLessThan(light.md.elevation ?? 0);
+    expect(darkColors.surfaceRaised).not.toBe(darkColors.surface);
+  });
+});

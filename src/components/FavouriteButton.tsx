@@ -10,6 +10,8 @@ type FavouriteButtonProps = {
   /** Book title, used in the accessibility label. */
   title: string;
   disabled?: boolean;
+  /** Gives the unselected circle a background fill, for use on cards. */
+  filled?: boolean;
   testID?: string;
 };
 
@@ -17,7 +19,14 @@ type FavouriteButtonProps = {
  * Heart toggle. Feather has no filled heart, so the selected state also gets a
  * filled circle in the favourite colour, which makes the state obvious at a glance.
  */
-export function FavouriteButton({ isFavourite, onPress, title, disabled = false, testID }: FavouriteButtonProps) {
+export function FavouriteButton({
+  isFavourite,
+  onPress,
+  title,
+  disabled = false,
+  filled = false,
+  testID,
+}: FavouriteButtonProps) {
   const theme = useAppTheme();
 
   const styles = useMemo(
@@ -32,6 +41,7 @@ export function FavouriteButton({ isFavourite, onPress, title, disabled = false,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: theme.colors.border,
         },
+        filled: { backgroundColor: theme.colors.background },
         selected: { backgroundColor: theme.colors.favourite, borderColor: theme.colors.favourite },
         pressed: { opacity: 0.7 },
         disabled: { opacity: 0.4 },
@@ -49,6 +59,7 @@ export function FavouriteButton({ isFavourite, onPress, title, disabled = false,
       accessibilityState={{ selected: isFavourite, disabled }}
       style={({ pressed }) => [
         styles.button,
+        filled && styles.filled,
         isFavourite && styles.selected,
         pressed && styles.pressed,
         disabled && styles.disabled,

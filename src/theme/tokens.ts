@@ -1,4 +1,4 @@
-import type { TextStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
@@ -22,7 +22,7 @@ export type TypographyStyle = Pick<TextStyle, 'fontFamily' | 'fontWeight' | 'fon
   lineHeight: number;
 };
 
-type TypographyName = 'display' | 'title' | 'heading' | 'body' | 'bodyItalic' | 'label' | 'caption';
+type TypographyName = 'display' | 'title' | 'heading' | 'subheading' | 'body' | 'bodyItalic' | 'label' | 'caption';
 export type Typography = Record<TypographyName, TypographyStyle>;
 
 /** Serif (Fraunces) for display, title and heading; sans (Inter) for everything else. */
@@ -30,6 +30,7 @@ export const typography: Typography = {
   display: { fontSize: 30, lineHeight: 36, fontFamily: fontFamilies.serifBold },
   title: { fontSize: 24, lineHeight: 32, fontFamily: fontFamilies.serifBold },
   heading: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilies.serifSemiBold },
+  subheading: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilies.serifSemiBold },
   body: { fontSize: 15, lineHeight: 22, fontFamily: fontFamilies.sans },
   bodyItalic: { fontSize: 15, lineHeight: 22, fontFamily: fontFamilies.sansItalic },
   label: { fontSize: 15, lineHeight: 22, fontFamily: fontFamilies.sansSemiBold },
@@ -41,6 +42,7 @@ export const systemTypography: Typography = {
   display: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
   title: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
   heading: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  subheading: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
   bodyItalic: { fontSize: 15, lineHeight: 22, fontWeight: '400', fontStyle: 'italic' },
   label: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
@@ -50,9 +52,28 @@ export const systemTypography: Typography = {
 /** Minimum hit area for every button and icon (44pt iOS / 48dp Android). */
 export const touchTarget = 48;
 
+/** Fixed component sizes. Covers keep a 2:3 aspect ratio, so only the width is set. */
+export const sizes = { coverSm: 72, coverFeatured: 130 } as const;
+
+/** Animation settings for React Native's Animated. */
+export const motion = {
+  /** Cards scale to this while pressed. */
+  pressScale: 0.97,
+  /** One half of the skeleton pulse (fade out, then the same back in). */
+  pulseMs: 800,
+  /** Lowest skeleton opacity in the pulse. */
+  pulseMinOpacity: 0.4,
+  /** Subject chip selection cross-fade. */
+  chipFadeMs: 180,
+} as const;
+
 export type ColorTokens = {
   background: string;
   surface: string;
+  /** Cards. In dark mode a step lighter than surface, so cards separate without strong shadows. */
+  surfaceRaised: string;
+  /** Shadow colour (iOS shadowColor, Android 28+ elevation tint). */
+  shadow: string;
   text: string;
   textMuted: string;
   primary: string;
@@ -68,6 +89,8 @@ export type ColorTokens = {
 export const lightColors: ColorTokens = {
   background: '#FAF6EE',
   surface: '#FFFDF8',
+  surfaceRaised: '#FFFDF8',
+  shadow: '#2B2118',
   text: '#2B2118',
   textMuted: '#6B5A4A',
   primary: '#7A4A2A',
@@ -82,6 +105,9 @@ export const lightColors: ColorTokens = {
 export const darkColors: ColorTokens = {
   background: '#15120F',
   surface: '#211C18',
+  // text 13.1:1, textMuted 6.6:1, primary 7.8:1, favourite 7.2:1 on surfaceRaised.
+  surfaceRaised: '#2A241F',
+  shadow: '#000000',
   text: '#F3ECE2',
   textMuted: '#B8A894',
   primary: '#D2B48C',
@@ -92,6 +118,33 @@ export const darkColors: ColorTokens = {
   favourite: '#F0A04B',
 };
 
+type ShadowStyle = Pick<ViewStyle, 'shadowColor' | 'shadowOffset' | 'shadowOpacity' | 'shadowRadius' | 'elevation'>;
+export type ShadowTokens = { sm: ShadowStyle; md: ShadowStyle };
+
+/**
+ * iOS uses shadowColor/Offset/Opacity/Radius; Android uses elevation. A view with a shadow
+ * needs a backgroundColor, and must not clip (overflow: 'hidden') or iOS hides the shadow.
+ * Dark mode uses a subtler shadow; surfaceRaised does most of the separating there.
+ */
+function buildShadows(colors: ColorTokens, dark: boolean): ShadowTokens {
+  return {
+    sm: {
+      shadowColor: colors.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: dark ? 0.25 : 0.08,
+      shadowRadius: 6,
+      elevation: dark ? 1 : 2,
+    },
+    md: {
+      shadowColor: colors.shadow,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: dark ? 0.35 : 0.14,
+      shadowRadius: 12,
+      elevation: dark ? 3 : 6,
+    },
+  };
+}
+
 export type AppTheme = {
   dark: boolean;
   colors: ColorTokens;
@@ -99,15 +152,22 @@ export type AppTheme = {
   radius: typeof radius;
   typography: Typography;
   touchTarget: number;
+  shadow: ShadowTokens;
+  sizes: typeof sizes;
+  motion: typeof motion;
 };
 
 export function buildTheme(dark: boolean, customFonts = true): AppTheme {
+  const colors = dark ? darkColors : lightColors;
   return {
     dark,
-    colors: dark ? darkColors : lightColors,
+    colors,
     spacing,
     radius,
     typography: customFonts ? typography : systemTypography,
     touchTarget,
+    shadow: buildShadows(colors, dark),
+    sizes,
+    motion,
   };
 }

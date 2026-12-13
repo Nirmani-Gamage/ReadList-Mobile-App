@@ -49,15 +49,10 @@ function AuthNavigator() {
 }
 
 function HomeNavigator() {
-  const firstName = useAppSelector((state) => state.auth.user?.firstName);
-
   return (
     <HomeStack.Navigator>
-      <HomeStack.Screen
-        name="BookList"
-        component={BookListScreen}
-        options={{ title: firstName ? `Hi, ${firstName}` : 'ReadList' }}
-      />
+      {/* BookList draws its own header (greeting, chips, featured row); the title is the back label on Details. */}
+      <HomeStack.Screen name="BookList" component={BookListScreen} options={{ title: 'Home', headerShown: false }} />
       <HomeStack.Screen name="BookDetails" component={BookDetailsScreen} options={{ title: 'Book' }} />
     </HomeStack.Navigator>
   );
